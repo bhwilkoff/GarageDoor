@@ -24,6 +24,7 @@ import android.view.Display
  */
 object DisplayHost {
     const val DISPLAY_NAME = "garage-myq"
+    const val MYQ_SPLASH = "com.chamberlain.myq.features.splashscreen.SplashActivity"
     private const val SHELL = "com.android.shell"
 
     private const val FLAG_PUBLIC = 1 shl 0
@@ -78,7 +79,7 @@ object DisplayHost {
         val launch = {
             Runtime.getRuntime().exec(arrayOf(
                 "am", "start", "--display", id.toString(), "-n",
-                "com.chamberlain.android.liftmaster.myq/com.chamberlain.myq.features.splashscreen.SplashActivity",
+                "com.chamberlain.android.liftmaster.myq/$MYQ_SPLASH",
             )).waitFor()
         }
         launch()

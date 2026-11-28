@@ -42,6 +42,12 @@ class MyqDriver(private val service: AgentService) {
         val status: String? get() = cards.firstOrNull { it.status != null }?.status
         val signature: String get() = cards.joinToString("|") { "${it.name}=${it.status}" }
 
+        /**
+         * myQ's home screen: door cards under the bottom tab bar. Other screens reuse the same view
+         * ids (Opener Settings labels the serial number "device_status"), so a card alone is not a door.
+         */
+        val atHome: Boolean get() = homeTab != null && cards.isNotEmpty()
+
         /** The card for a door by its myQ name; with no name, the only card if there is exactly one. */
         fun card(name: String?): Card? = if (name == null) cards.singleOrNull() else cards.firstOrNull { it.name == name }
     }
@@ -153,7 +159,7 @@ class MyqDriver(private val service: AgentService) {
         worker.execute {
             if (busy.get()) return@execute
             val s = readScreen() ?: return@execute
-            if (s.cards.isNotEmpty()) report(s)
+            if (s.atHome) report(s)
         }
     }
 
@@ -183,33 +189,86 @@ class MyqDriver(private val service: AgentService) {
         return true
     }
 
-    /** Brings myQ forward on its home screen and waits for a settled status line. */
-    private fun launchOnHidden(id: Int): Boolean {
+    /** Brings myQ forward on the hidden display; [fresh] throws away whatever screen its task was on. */
+    private fun launchOnHidden(id: Int, fresh: Boolean = false): Boolean {
         val intent = service.packageManager.getLaunchIntentForPackage(MYQ) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (fresh) intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         return runCatching {
             service.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle())
         }.onFailure { Agent.log("Could not start myQ on the hidden display: ${it.message}") }.isSuccess
     }
 
-    /** Hidden display: myQ is already there, always unlocked; nothing on the real screen changes. */
+    /** Waits for a door on the hidden display, tapping myQ's Home tab whenever it shows one. */
+    private fun waitForDoor(ms: Long): Screen? {
+        val deadline = System.currentTimeMillis() + ms
+        var screen: Screen? = null
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(400)
+            screen = readScreen()
+            if (screen?.atHome == true) return screen
+            screen?.homeTab?.let { tap(it.centerX(), it.centerY()) }
+        }
+        return screen
+    }
+
+    private fun seen(s: Screen?) = if (s == null) "myQ is not on the hidden display" else "myQ shows ${s.texts.take(12)}"
+
+    @Volatile private var lastForceRestart = 0L
+    @Volatile private var lastDisplayRestart = 0L
+
+    /**
+     * Accessibility only follows displays created while the service is connected. After the agent
+     * restarts (an update, a crash, a rebind) the old hidden display stays invisible to it for good.
+     */
+    private fun displayTracked(id: Int): Boolean =
+        runCatching { service.windowsOnAllDisplays.get(id) }.getOrNull()?.isNotEmpty() == true
+
+    private fun restartHiddenDisplay(id: Int): Pair<Screen?, String?> {
+        val now = System.currentTimeMillis()
+        if (now - lastDisplayRestart < 2 * 60_000L) return null to "The agent cannot see its hidden display"
+        lastDisplayRestart = now
+        Agent.log("The agent cannot see its hidden display (#$id); making a new one")
+        AdbSelf.shell(service, "pkill -f ${DisplayHost::class.java.name}; echo stopped")
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (hiddenDisplayId() != null && System.currentTimeMillis() < deadline) Thread.sleep(300)
+        if (!AdbSelf.startDisplayHost(service)) return null to "Could not restart the hidden display"
+        val screen = waitForDoor(30_000L)
+        if (screen?.atHome == true) { Agent.log("New hidden display shows the door"); return screen to null }
+        Agent.log("New hidden display has no door yet (${seen(screen)})")
+        return screen to "myQ did not show the door"
+    }
+
+    /**
+     * Hidden display: myQ is already there, always unlocked; nothing on the real screen changes.
+     * When myQ is on some other screen, each step is stronger than the last: its Home tab, a fresh
+     * start of its screen, then a force-stop and cold start (what a person does by hand). Without
+     * the last two, a screen with no Home tab left the door unreadable for 17 hours (2026-11-27).
+     */
     private fun openHiddenSession(id: Int): Pair<Screen?, String?> {
         var screen = readScreen()
-        if (screen?.status == null) {
-            if (screen == null) launchOnHidden(id)
-            val deadline = System.currentTimeMillis() + 12_000L
-            while (System.currentTimeMillis() < deadline) {
-                Thread.sleep(400)
-                screen = readScreen()
-                if (screen?.status != null) break
-                screen?.homeTab?.let { tap(it.centerX(), it.centerY()) }
-            }
+        if (screen?.atHome == true) return screen to null
+        if (!displayTracked(id)) return restartHiddenDisplay(id)
+        if (screen == null) launchOnHidden(id)
+        screen = waitForDoor(8_000L)
+        if (screen?.atHome == true) return screen to null
+
+        Agent.log("No door on the hidden display (${seen(screen)}); starting myQ's screen fresh")
+        launchOnHidden(id, fresh = true)
+        screen = waitForDoor(20_000L)
+        if (screen?.atHome == true) { Agent.log("myQ is back on its home screen"); return screen to null }
+
+        val now = System.currentTimeMillis()
+        if (now - lastForceRestart > 5 * 60_000L) {
+            lastForceRestart = now
+            Agent.log("Still no door (${seen(screen)}); force-stopping and restarting myQ")
+            val out = AdbSelf.shell(service, "am force-stop $MYQ && am start --display $id -n $MYQ/${DisplayHost.MYQ_SPLASH} >/dev/null && echo restarted")
+            if (out?.contains("restarted") != true) Agent.log("Could not restart myQ through wireless debugging")
+            screen = waitForDoor(30_000L)
+            if (screen?.atHome == true) { Agent.log("myQ is back after a restart"); return screen to null }
         }
-        if (screen?.status == null) {
-            Agent.log("Hidden display has no myQ door. Visible text: ${screen?.texts?.take(12)}")
-            return screen to "myQ did not show the door"
-        }
-        return screen to null
+        Agent.log("Hidden display has no myQ door (${seen(screen)})")
+        return screen to "myQ did not show the door"
     }
 
     private fun openSession(): Pair<Screen?, String?> {

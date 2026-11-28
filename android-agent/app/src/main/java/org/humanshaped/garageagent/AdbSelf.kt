@@ -225,8 +225,9 @@ object AdbSelf {
         init(context)
         importProvisionedKey(ctx)
         if (!hasKey()) { Agent.log("The agent is not paired with wireless debugging yet"); return null }
-        ensureWirelessDebugging(ctx)
-        val (_, port) = findService(ctx, CONNECT_SERVICE) ?: run {
+        // Newer Android hides adb_wifi_enabled from apps (it reads as 0), so look for the port first.
+        val (_, port) = findService(ctx, CONNECT_SERVICE, 5)
+            ?: run { ensureWirelessDebugging(ctx); findService(ctx, CONNECT_SERVICE) } ?: run {
             Agent.log("Wireless debugging port not found (is wireless debugging on, and the phone on Wi-Fi?)")
             lastShellOk = false
             return null

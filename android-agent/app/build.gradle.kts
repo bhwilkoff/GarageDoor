@@ -20,7 +20,7 @@ android {
         applicationId = "org.humanshaped.garageagent"
         minSdk = 33
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = marketingVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -5,13 +5,18 @@
 - **Status**: working from the owner's lock screen (first real open
   2026-11-19 16:20, via the hub, myQ on the hidden display).
 - **Active milestone**: M2, survive reboots without a computer.
-- **Last session**: 2026-11-20 (see log).
+- **Last session**: 2026-11-28 (see log).
 - **Next actions**:
   1. Owner adds the second door in myQ; confirm it appears in Home under
      its myQ name and moves only itself.
-  2. If Home shows No Response again, check `/data/local/tmp/displayhost.log`
-     for "display asleep; waking" to see whether the watchdog fired.
+  2. If Home shows No Response again, read the agent's log lines
+     "No door on the hidden display (myQ shows ...)": they name the
+     screen myQ was on. Unknown still: why myQ went to Opener Settings
+     at 17:09 on 2026-11-27.
   3. Watch for Google's email confirming the package registration.
+- **Reaching the Pixel**: start the SDK adb server from the Terminal
+  panel (`adb connect <ip>:<port>`); Bash in the desktop app gets "No
+  route to host" on the LAN.
 - **Open questions**:
   1. Family members: Apple Home sharing, when wanted.
 
@@ -28,18 +33,6 @@
 ---
 
 ## Session log
-
-### 2026-11-19: hidden display, timed writes, first lock-screen open
-- **Found**: owner paired the iPhone; lock-screen tap did nothing; owner
-  rejected the 15-minute screen grabs.
-- **Did**: HAP request logging showed the hub's `PUT /prepare` getting
-  404; added timed writes and the door opened from the lock screen.
-  Moved myQ to a hidden virtual display (DisplayHost); removed all
-  real-screen checks; repeat commands acknowledged; wrote AdbSelf for
-  self-restart. Pairing its key was stopped by the safety check: owner's
-  call.
-- **Left**: DisplayHost running (started from the Mac), door OPEN at
-  16:22 from the owner's test. Not committed.
 
 ### 2026-11-20: the agent restarts its own hidden display
 - **Found**: agent key unpaired (the first pairing went to the Mac key).
@@ -74,3 +67,19 @@
   the watchdog never fired; what sets that group's sleep is still unknown.
   Owner: "Everyone should have access to this update." Tagged v1.3.
 - **Left**: Pixel on 1.3, v1.3 released by CI, one real door, closed.
+
+### 2026-11-28: 17-hour outage; 1.4 recovers myQ by itself
+- **Found**: Home No Response from 11-27 17:09 until the owner restarted
+  myQ at 10:12 on 11-28. Usage events: myQ moved to Opener Settings
+  (GatewayActivity) on the hidden display and stayed. Phone, Wi-Fi,
+  DisplayHost (up since the 11-20 boot), agent, adb key all fine; adb
+  timeout already 0. Opener Settings labels the serial number with id
+  `device_status`, so the agent read a "door" with an unknown status and
+  never recovered.
+- **Did**: 1.4 (Decision 009): readings only from myQ's home screen;
+  ladder of Home tab, fresh start, force-stop restart; a new hidden display
+  when accessibility can't see it (found when installing 1.4 left the agent
+  blind); adb port looked up before believing wireless debugging is off.
+  Reproduced Opener Settings on the Pixel twice (tap on the card's
+  settings icon): recovered in 3 s and 70 s. Door not moved.
+- **Left**: Pixel on 1.4 (local release build, release key), door CLOSED.

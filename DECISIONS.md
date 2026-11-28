@@ -240,3 +240,36 @@ name, so ConfiguredName is what makes the doors distinguishable
   switched only from adb (`TestDoorReceiver`, DUMP permission).
 - About three cards fit on myQ's home screen; myQ leaves off-screen
   cards out of the accessibility tree.
+
+---
+
+## 009: A reading counts only from myQ's home screen, and the agent climbs a recovery ladder until it gets one
+
+The agent trusts a door reading only when myQ shows its home screen
+(door cards under the bottom tab bar). Any other screen starts a recovery
+ladder: tap myQ's Home tab, start myQ's screen fresh (`CLEAR_TASK` on the
+hidden display), then force-stop and cold-start myQ through the agent's
+own adb (at most every five minutes). If accessibility cannot see the
+hidden display at all, the agent makes a new one (at most every two
+minutes).
+
+**Why**: on 2026-11-27 myQ moved to Opener Settings at 17:09 and stayed
+there until the owner restarted it at 10:12 the next morning. That screen
+labels the opener's serial number with the same `device_status` id the
+home screen uses for the door, so the agent believed it saw a door with
+an unreadable status and never tried to recover. Separately, after the
+agent restarts (an update, a crash, an accessibility rebind),
+accessibility can stop reporting windows on a display created earlier,
+which leaves the agent blind with myQ sitting on its home screen. Both
+were reproduced on the Pixel and fixed in 1.4. Owner: "This service
+should never be unavailable to me. It should never go down."
+
+**How to apply**:
+- Never treat a view id alone as proof of a door; myQ reuses ids across
+  screens. New readings go through `Screen.atHome`.
+- Every recovery step logs what myQ was showing, so the next outage can
+  be explained from the log.
+- `adb_wifi_enabled` reads as 0 to apps on current Android; look for the
+  wireless debugging port before concluding it is off.
+- `uiautomator dump` disconnects the agent's accessibility service; use
+  it for diagnosis only, and expect the agent to rebuild its display.
