@@ -76,6 +76,7 @@ don't re-derive a pattern.
 | Starting any feature change | `feature-shipping-discipline` |
 | Logging an architecture decision | `architectural-decision-log` |
 | Feedback on how human-shaped the app is | `human-shaped-review` |
+| A reviewer's demo video (Google OAuth, Marketplace, app review) | `review-demo-video` |
 | **Design** | |
 | Designing any view or control | `mobile-first-density-design` + `native-platform-first` |
 | Any surface that loads state (door status, history) | `universal-feature-states` |
