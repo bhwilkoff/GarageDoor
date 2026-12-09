@@ -10,6 +10,7 @@ import android.app.ActivityOptions
 import android.hardware.display.DisplayManager
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -61,11 +62,14 @@ class MyqDriver(private val service: AgentService) {
     fun hiddenDisplayId(): Int? = service.getSystemService(DisplayManager::class.java).displays
         .firstOrNull { it.name == DisplayHost.DISPLAY_NAME }?.displayId
 
+    /** Every window on the hidden display, topmost first; a pop-up hides the windows under it from accessibility. */
+    private fun hiddenWindows(id: Int): List<AccessibilityWindowInfo> =
+        runCatching { service.windowsOnAllDisplays.get(id) }.getOrNull().orEmpty().sortedByDescending { it.layer }
+
     private fun myqRoot(): AccessibilityNodeInfo? {
         val hidden = hiddenDisplayId()
         if (hidden != null) {
-            return runCatching { service.windowsOnAllDisplays.get(hidden) }.getOrNull().orEmpty()
-                .mapNotNull { it.root }.firstOrNull { it.packageName == MYQ }
+            return hiddenWindows(hidden).mapNotNull { it.root }.firstOrNull { it.packageName == MYQ }
         }
         val fromWindows = runCatching { service.windows }.getOrNull().orEmpty()
             .mapNotNull { it.root }.firstOrNull { it.packageName == MYQ }
@@ -207,9 +211,83 @@ class MyqDriver(private val service: AgentService) {
             Thread.sleep(400)
             screen = readScreen()
             if (screen?.atHome == true) return screen
+            if (closePopup()) continue
             screen?.homeTab?.let { tap(it.centerX(), it.centerY()) }
         }
         return screen
+    }
+
+    // ---- Pop-ups ----
+
+    /**
+     * Buttons that close a pop-up without agreeing to anything, best first. A label must match
+     * whole, so "Yes, rate it now" or "No, send feedback" never match "no" or "rate".
+     */
+    private val dismissLabels = listOf(
+        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later",
+        "later", "skip", "cancel", "close", "got it", "ok", "okay", "done", "continue", "wait",
+    )
+
+    /** Next to a door, only labels that can never mean "go ahead": no "ok" on a "Close the door?" question. */
+    private val safeNearDoor = listOf(
+        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later", "later", "skip", "cancel",
+    )
+    private val doorWords = Regex("\\b(door|garage|gate|opener)s?\\b", RegexOption.IGNORE_CASE)
+
+    private fun label(n: AccessibilityNodeInfo): String? =
+        (n.text ?: n.contentDescription)?.toString()?.trim()?.trimEnd('.', '!')?.lowercase()?.ifEmpty { null }
+
+    @Volatile private var lastPopupClose = 0L
+    private val popupsClosed = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /**
+     * Closes whatever covers myQ's home screen on the hidden display (a rating request, a promotion,
+     * a what's-new card, an "app isn't responding" box) by its dismiss button. Never runs on myQ's
+     * home screen itself, so a door button is never in reach. Returns true when it tapped something.
+     */
+    private fun closePopup(): Boolean {
+        val id = hiddenDisplayId() ?: return false
+        if (System.currentTimeMillis() - lastPopupClose < 1200L) return false
+        for (window in hiddenWindows(id)) {
+            val root = window.root ?: continue
+            val nodes = mutableListOf<AccessibilityNodeInfo>()
+            val texts = mutableListOf<String>()
+            var home = false
+            fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+                if (n == null || depth > 40) return
+                if (n.viewIdResourceName == HOME_TAB_ID) home = true
+                nodes.add(n)
+                n.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
+                for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+            }
+            walk(root, 0)
+            if (home && nodes.any { idOf(it) == STATUS_ID }) return false
+            val allowed = if (texts.any { doorWords.containsMatchIn(it) }) safeNearDoor else dismissLabels
+            val target = allowed.firstNotNullOfOrNull { want -> nodes.firstOrNull { label(it) == want && it.isVisibleToUser } } ?: continue
+            val title = texts.firstOrNull { label(target) != it.trim().lowercase() }?.take(60) ?: window.title?.toString() ?: root.packageName
+            lastPopupClose = System.currentTimeMillis()
+            val n = popupsClosed.merge("$title", 1, Int::plus) ?: 1
+            if (n <= 3 || n % 50 == 0) Agent.log("Closing a pop-up over myQ (\"$title\") with \"${target.text ?: target.contentDescription}\"" + if (n > 1) " (seen $n times)" else "")
+            var clickable: AccessibilityNodeInfo? = target
+            var hops = 0
+            while (clickable != null && !clickable.isClickable && hops < 4) { clickable = clickable.parent; hops++ }
+            if (clickable?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+            val b = Rect().also { target.getBoundsInScreen(it) }
+            return tap(b.centerX(), b.centerY())
+        }
+        return false
+    }
+
+    /** [closePopup] without waiting out its pause between taps. */
+    private fun closePopupNow(): Boolean { lastPopupClose = 0L; return closePopup() }
+
+    /** Android's Back key on the hidden display: closes a pop-up with no button the agent knows, or backs out of a screen. */
+    private fun pressBack(id: Int): Boolean =
+        AdbSelf.shell(service, "input -d $id keyevent KEYCODE_BACK && echo back")?.contains("back") == true
+
+    private fun signedOut(s: Screen?): Boolean {
+        val t = s?.texts?.map { it.trim().lowercase() } ?: return false
+        return t.any { it == "password" || it.startsWith("password") } && t.any { it == "sign in" || it == "log in" || it == "login" }
     }
 
     private fun seen(s: Screen?) = if (s == null) "myQ is not on the hidden display" else "myQ shows ${s.texts.take(12)}"
@@ -252,6 +330,19 @@ class MyqDriver(private val service: AgentService) {
         if (screen == null) launchOnHidden(id)
         screen = waitForDoor(8_000L)
         if (screen?.atHome == true) return screen to null
+
+        repeat(2) {
+            if (screen == null) return@repeat
+            Agent.log("No door on the hidden display (${seen(screen)}); pressing Back")
+            if (!pressBack(id)) return@repeat
+            screen = waitForDoor(3_000L)
+            if (screen?.atHome == true) { Agent.log("myQ is back on its home screen"); return screen to null }
+        }
+
+        if (signedOut(screen)) {
+            Agent.log("myQ is signed out (${seen(screen)}); someone has to sign in to myQ on the Pixel")
+            return screen to "myQ is signed out on the Pixel"
+        }
 
         Agent.log("No door on the hidden display (${seen(screen)}); starting myQ's screen fresh")
         launchOnHidden(id, fresh = true)
@@ -417,22 +508,45 @@ class MyqDriver(private val service: AgentService) {
             Agent.log("Not tapping: door$which state is $phase (\"${card.status}\")")
             return
         }
-        val button = card.button ?: run {
-            Agent.log("Not tapping: the button for$which is not on myQ's card")
-            return
-        }
-        Agent.log("Tapping myQ door button$which to ${if (desired == DoorPhase.OPEN) "open" else "close"}")
-        if (!tap(button.centerX(), button.centerY())) {
-            Agent.log("Tap gesture was not delivered")
-            return
-        }
-        val acceptDeadline = System.currentTimeMillis() + 6_000L
+        val start = phase
         var ok = false
-        while (System.currentTimeMillis() < acceptDeadline) {
-            Thread.sleep(300)
-            val c = readScreen()?.card(name) ?: continue
-            val p = DoorText.parse(c.status)
-            if (c.button == null || p.isMoving || p == desired) { ok = true; break }
+        for (attempt in 1..2) {
+            // A pop-up can arrive between reading the card and tapping it; look again right before the tap.
+            val now = readScreen()?.takeIf { it.atHome } ?: waitForDoor(10_000L)?.takeIf { it.atHome } ?: run {
+                Agent.log("Not tapping: something covers myQ's home screen (${seen(readScreen())})")
+                return
+            }
+            val c = now.card(name) ?: run { Agent.log("Not tapping: myQ no longer shows$which"); return }
+            if (DoorText.parse(c.status) != start) {
+                Agent.log("Not tapping: door$which changed to \"${c.status}\" on its own")
+                return
+            }
+            val button = c.button ?: run {
+                Agent.log("Not tapping: the button for$which is not on myQ's card")
+                return
+            }
+            Agent.log("Tapping myQ door button$which to ${if (desired == DoorPhase.OPEN) "open" else "close"}" + if (attempt > 1) " (again, after closing a pop-up)" else "")
+            if (!tap(button.centerX(), button.centerY())) {
+                Agent.log("Tap gesture was not delivered")
+                return
+            }
+            val acceptDeadline = System.currentTimeMillis() + 6_000L
+            var covered = false
+            while (System.currentTimeMillis() < acceptDeadline) {
+                Thread.sleep(300)
+                val s = readScreen()
+                if (s != null && !s.atHome) covered = true
+                val cc = s?.card(name) ?: continue
+                val p = DoorText.parse(cc.status)
+                if (cc.button == null || p.isMoving || p == desired) { ok = true; break }
+            }
+            if (ok) break
+            // Tap again only if a pop-up took the first tap and myQ still shows the door where it started.
+            if (attempt == 1 && (covered || readScreen()?.atHome != true) && closePopupNow()) {
+                Thread.sleep(1500)
+                continue
+            }
+            break
         }
         if (!ok) {
             Agent.log("myQ did not accept the tap")

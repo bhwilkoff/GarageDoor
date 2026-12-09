@@ -273,3 +273,34 @@ should never be unavailable to me. It should never go down."
   wireless debugging port before concluding it is off.
 - `uiautomator dump` disconnects the agent's accessibility service; use
   it for diagnosis only, and expect the agent to rebuild its display.
+
+## 010: The agent closes myQ's pop-ups itself, and taps the door only on an uncovered home screen
+
+When anything covers myQ's home screen on the hidden display, the agent
+closes it by a button whose whole label means "not now" (Dismiss, Not
+now, No thanks, Later, Skip, Cancel, then Close, Got it, OK, Continue,
+Wait), and presses Back on the hidden display when no such button exists.
+Next to any mention of a door, garage, gate, or opener it uses only the
+plainly negative labels, never OK or Continue. It never looks for pop-up
+buttons on myQ's home screen itself. Before tapping a door it reads the
+screen again; if a pop-up took the tap, it closes the pop-up and taps
+once more, only while myQ still shows the door where it started.
+
+**Why**: myQ 5.326 (installed 2026-12-03) shows "Are you enjoying this
+app?" over the home screen. It is its own window, accessibility hides the
+door cards under it, and a fresh start or a force-stop brings it straight
+back, so the 1.4 ladder could never get past it and Home showed No
+Response. Owner: "I do not want to have to babysit this setup." Whole-label
+matching is what keeps "Yes, rate it now" and "No, send feedback" from
+matching; the door-word rule is what keeps a "Close the door?" question
+from ever being answered yes.
+
+**How to apply**:
+- A new myQ pop-up whose dismiss button has another label: add the label
+  to `dismissLabels` (or `safeNearDoor` if it can never mean yes). The log
+  line "Closing a pop-up over myQ" or "pressing Back" names what was shown.
+- Never retry a door tap unless a pop-up was closed and the door's status
+  is unchanged; a second tap on a door already moving stops or reverses it.
+- `screencap -d <SurfaceFlinger display id>` (from `dumpsys SurfaceFlinger
+  --display-id`, the "garage-myq" line) photographs the hidden display
+  without disturbing the agent, unlike `uiautomator dump`.
