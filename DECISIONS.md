@@ -328,3 +328,31 @@ reading, read the door, and sent 21 subscriptions within a second.
   closing it costs nothing: it reconnects when it next needs the door.
 - To see whether Home is listening, look for `PUT /characteristics` with
   `"ev":true` in the agent's log after `Session verified`.
+
+## 012: A door is moving when myQ animates its button, and every reading is fresh
+
+The agent clears its accessibility cache before each reading of myQ, and
+treats any change in the door button's look (its id, description, state,
+or text, recorded just before the tap) as myQ having taken the command.
+While the button is animated but the status line still shows the old
+state, the agent reports the door as opening or closing toward the
+command. Accepting a tap waits up to 8 seconds (Home stops waiting at 10).
+
+**Why**: on 2026-12-09 the owner opened and closed the door from Home
+and saw No Response during both moves. Both taps worked, but the agent
+said "myQ did not accept the tap" after 6 seconds. Photographs of the
+hidden display showed why: myQ 5.326 turns the button into a moving
+arrow at once, but its status line kept saying "Open for 4 minutes" for
+8 seconds into a close and switched to "Closing" only after about 15. myQ's
+Compose home screen also sends no accessibility events while the door
+moves, so cached nodes went stale and the agent did not even see the
+status change. Owner: "I think we need the helper application to be able
+to read the opening and closing animation."
+
+**How to apply**:
+- Never read myQ without `clearCache()` first; event-driven freshness
+  does not hold on the hidden display.
+- The log line "myQ shows the door moving (button: ...)" records the
+  animated button's look; use it if myQ changes the animation.
+- `adb shell am broadcast -n org.humanshaped.garageagent/.TestDoorReceiver
+  --es door open|close` runs the same command Home sends (shell only).

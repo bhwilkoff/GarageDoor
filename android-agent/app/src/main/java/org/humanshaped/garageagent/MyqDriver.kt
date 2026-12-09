@@ -36,7 +36,7 @@ class MyqDriver(private val service: AgentService) {
     }
 
     /** One door on myQ's home screen: its name, status line, and button, read from the same card. */
-    data class Card(val name: String?, val status: String?, val button: Rect?)
+    data class Card(val name: String?, val status: String?, val button: Rect?, val look: String? = null)
 
     data class Screen(val cards: List<Card>, val homeTab: Rect?, val texts: List<String>) {
         /** Any door's status: whether myQ is showing doors at all. */
@@ -87,18 +87,25 @@ class MyqDriver(private val service: AgentService) {
         val parent = status.parent
         var name: String? = null
         var button: Rect? = null
+        val looks = mutableListOf<String>()
         fun look(n: AccessibilityNodeInfo?, depth: Int) {
             if (n == null || depth > 2) return
             val id = idOf(n)
             if (name == null && id == NAME_ID) name = n.text?.toString()?.trim()?.ifEmpty { null }
             if (button == null && (id == BUTTON_ID || n.contentDescription?.toString() == BUTTON_DESC)) button = Rect().also { n.getBoundsInScreen(it) }
+            if (id != NAME_ID && id != STATUS_ID) {
+                val bits = listOfNotNull(id, n.contentDescription?.toString(), n.stateDescription?.toString(), n.text?.toString())
+                if (bits.isNotEmpty()) looks.add(bits.joinToString("/"))
+            }
             for (i in 0 until n.childCount) look(n.getChild(i), depth + 1)
         }
         if (parent != null) for (i in 0 until parent.childCount) look(parent.getChild(i), 0)
-        return Card(name, status.text?.toString(), button)
+        return Card(name, status.text?.toString(), button, looks.joinToString(" ").ifEmpty { null })
     }
 
     fun readScreen(): Screen? {
+        // myQ's home screen sends no change events while a door moves, so cached nodes go stale; read fresh.
+        service.clearCache()
         val root = myqRoot() ?: return null
         val cards = mutableListOf<Card>()
         var homeTab: Rect? = null
@@ -472,6 +479,17 @@ class MyqDriver(private val service: AgentService) {
         return accepted
     }
 
+    /** The door button as it looked before the tap; anything else means myQ is moving the door. */
+    @Volatile private var restLook: String? = null
+
+    /** While myQ animates the button but its status line still shows the old state, the door is moving toward [desired]. */
+    private fun moving(s: Screen, name: String?, start: DoorPhase, desired: DoorPhase): Screen {
+        val c = s.card(name) ?: return s
+        if (DoorText.parse(c.status) != start || c.look == restLook) return s
+        val text = if (desired == DoorPhase.OPEN) "Opening" else "Closing"
+        return s.copy(cards = s.cards.map { if (it === c) it.copy(status = text) else it })
+    }
+
     private fun runCommand(slot: Int, name: String?, desired: DoorPhase, accepted: CompletableFuture<Boolean>) {
         val which = name?.let { " \"$it\"" } ?: ""
         val (first, fault) = openSession()
@@ -530,7 +548,9 @@ class MyqDriver(private val service: AgentService) {
                 Agent.log("Tap gesture was not delivered")
                 return
             }
-            val acceptDeadline = System.currentTimeMillis() + 6_000L
+            restLook = c.look
+            // myQ answers a tap by animating the button (an arrow) at once; its status line can lag 10 s or more. Home stops waiting at 10 s.
+            val acceptDeadline = System.currentTimeMillis() + 8_000L
             var covered = false
             while (System.currentTimeMillis() < acceptDeadline) {
                 Thread.sleep(300)
@@ -538,7 +558,10 @@ class MyqDriver(private val service: AgentService) {
                 if (s != null && !s.atHome) covered = true
                 val cc = s?.card(name) ?: continue
                 val p = DoorText.parse(cc.status)
-                if (cc.button == null || p.isMoving || p == desired) { ok = true; break }
+                if (cc.button == null || p.isMoving || p == desired || cc.look != restLook) {
+                    if (cc.look != restLook && !p.isMoving && p != desired) Agent.log("myQ shows the door moving (button: ${cc.look})")
+                    ok = true; break
+                }
             }
             if (ok) break
             // Tap again only if a pop-up took the first tap and myQ still shows the door where it started.
@@ -554,13 +577,14 @@ class MyqDriver(private val service: AgentService) {
         }
         Agent.setTarget(slot, if (desired == DoorPhase.OPEN) 0 else 1)
         accepted.complete(true)
+        readScreen()?.let { report(moving(it, name, start, desired)) }
 
         val timeout = if (desired == DoorPhase.OPEN) OPEN_TIMEOUT_MS else CLOSE_TIMEOUT_MS
         val until = System.currentTimeMillis() + timeout
         var sawClosing = false
         while (System.currentTimeMillis() < until) {
             Thread.sleep(1000)
-            val s = readScreen() ?: continue
+            val s = readScreen()?.let { moving(it, name, start, desired) } ?: continue
             val c = s.card(name) ?: continue
             val p = DoorText.parse(c.status)
             if (p == DoorPhase.CLOSING) sawClosing = true

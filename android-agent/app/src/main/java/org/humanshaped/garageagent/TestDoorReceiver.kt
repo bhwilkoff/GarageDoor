@@ -10,10 +10,17 @@ import android.content.Intent
  * DUMP permission), so it is reachable from a computer over adb and nothing else:
  *
  *   adb shell am broadcast -n org.humanshaped.garageagent/.TestDoorReceiver --ez on true
+ *
+ * MOVES THE REAL DOOR: `--es door open` or `--es door close` sends the first door the
+ * same command Apple Home sends, to try the command path from a computer.
  */
 class TestDoorReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Agent.start(context)
-        Agent.setTestDoor(intent.getBooleanExtra("on", true))
+        when (intent.getStringExtra("door")) {
+            "open" -> { Agent.log("adb asked to OPEN"); Agent.setTargetDoorState(0, 0) }
+            "close" -> { Agent.log("adb asked to CLOSE"); Agent.setTargetDoorState(0, 1) }
+            else -> Agent.setTestDoor(intent.getBooleanExtra("on", true))
+        }
     }
 }
