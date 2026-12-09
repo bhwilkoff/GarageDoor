@@ -188,6 +188,17 @@ class HapServer(
         }
     }
 
+    /**
+     * Closes verified connections that subscribed to nothing. A controller that connected while the
+     * door had no reading may never subscribe, so it never hears that the door is back; once
+     * reconnected it reads the accessory again. Returns how many were closed.
+     */
+    fun dropUnsubscribed(): Int {
+        val idle = connections.filter { it.isVerified && it.subscriptions.isEmpty() }
+        idle.forEach { it.close() }
+        return idle.size
+    }
+
     fun connectionCount(): Int = connections.count { it.isVerified }
 
     inner class Connection(private val socket: Socket) : Runnable {

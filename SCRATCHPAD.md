@@ -12,7 +12,7 @@
   2. If Home shows No Response again, read the agent's log lines
      "No door on the hidden display (myQ shows ...)" and "Closing a
      pop-up over myQ": they name what myQ was showing.
-  3. Owner opens and closes once from the lock screen on 1.5 (the
+  3. Owner confirms Home shows Closed, then opens and closes once from the lock screen on 1.6 (the
      command path changed; not moved by the agent this session).
   4. Watch for Google's email confirming the package registration.
 - **Reaching the Pixel**: start the SDK adb server from the Terminal
@@ -63,5 +63,10 @@
   the door's status is unchanged. Installed over 1.4 with the real pop-up
   up: closed it with DISMISS in 45 s, door read CLOSED. Sent myQ to its
   settings screen: Back brought it home in 1 s. Door not moved.
-- **Left**: Pixel on 1.5 (local release build), door CLOSED; v1.5 not
-  tagged yet.
+- **Then**: v1.5 released. Owner: Home still No Response. Home devices
+  had reconnected before the first reading, got no door state, and never
+  subscribed. 1.6 (Decision 011): HomeKit opens after the first reading;
+  unsubscribed connections are dropped when a door becomes readable
+  again. Installed: 21 subscriptions within a second, no errors.
+- **Left**: Pixel on 1.6, v1.6 released, door CLOSED. Owner to confirm
+  Home shows Closed and to open and close once from the lock screen.

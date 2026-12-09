@@ -304,3 +304,27 @@ from ever being answered yes.
 - `screencap -d <SurfaceFlinger display id>` (from `dumpsys SurfaceFlinger
   --display-id`, the "garage-myq" line) photographs the hidden display
   without disturbing the agent, unlike `uiautomator dump`.
+
+## 011: Home devices connect only once there is a reading, and are asked to reconnect when the door comes back
+
+After a start, the agent opens its HomeKit port and advertises only after
+its first door reading (or 60 seconds, whichever comes first). When a door
+goes from no reading (a fault, or older than 30 minutes) back to a real
+one, it closes every Home connection that subscribed to nothing, at most
+once every ten minutes, so those devices reconnect and read the door again.
+
+**Why**: on 2026-12-09, after 1.5 was installed, Apple Home still showed
+No Response while the agent read the door as closed. The agent's own log
+showed why: every Home device reconnected at 07:06, during the half
+minute before the first reading, downloaded the accessory with no door
+state, and never subscribed or read again, so the event at 07:07 went to
+no one. Installing 1.6 with the gate: all devices connected after the
+reading, read the door, and sent 21 subscriptions within a second.
+
+**How to apply**:
+- Anything that delays the first reading delays Home connecting, by at
+  most a minute; that is the intended trade.
+- A Home device with no subscriptions is normal for an idle iPhone, so
+  closing it costs nothing: it reconnects when it next needs the door.
+- To see whether Home is listening, look for `PUT /characteristics` with
+  `"ev":true` in the agent's log after `Session verified`.

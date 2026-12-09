@@ -184,15 +184,28 @@ object Agent : GarageBackend {
             identity.dbHash = hash
             identity.save()
         }
-        srv.start()
         server = srv
-        bonjour = Bonjour(appContext, ::log).also { it.advertise(ACCESSORY_NAME, HAP_PORT, identity) }
+        // Home devices that connect before the first reading see a door with no state and may never
+        // subscribe to it; let them in once there is a reading, or after a minute regardless.
+        scheduler.schedule({ startServing("no reading after 60 s") }, 60, TimeUnit.SECONDS)
         val wm = appContext.getSystemService(WifiManager::class.java)
         wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "garage-agent").apply { acquire() }
         scheduler.scheduleWithFixedDelay({ runCatching { periodicCheck() }.onFailure { log("Periodic check failed: ${it.message}") } }, 15, 15, TimeUnit.SECONDS)
         started = true
         log("Agent started (paired=${identity.isPaired}, setup code ${identity.setupCode})")
     }
+
+    private val serving = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun startServing(why: String) {
+        if (!serving.compareAndSet(false, true)) return
+        val srv = server ?: return
+        srv.start()
+        bonjour = Bonjour(appContext, ::log).also { it.advertise(ACCESSORY_NAME, HAP_PORT, identity) }
+        log("Apple Home can connect now ($why)")
+    }
+
+    @Volatile private var lastDrop = 0L
 
     private fun onPairingChanged() {
         bonjour?.advertise(ACCESSORY_NAME, HAP_PORT, identity)
@@ -336,6 +349,7 @@ object Agent : GarageBackend {
             reportDoor(d, DoorSnapshot(DoorPhase.UNKNOWN, null, d.snapshot.seenAt, why))
         }
         if (changed) { saveDoors(); onDoorsChanged() }
+        startServing("first door reading")
     }
 
     private fun reportDoor(d: Door, s: DoorSnapshot) {
@@ -360,6 +374,12 @@ object Agent : GarageBackend {
         }
         val cur = currentDoorState(d.slot)
         if (cur != null && (merged.phase != old.phase || old.fault != null)) srv.notifyChanged(Iid.door(d.slot, Iid.CURRENT_DOOR), cur)
+        val wasUnknown = old.fault != null || System.currentTimeMillis() - old.seenAt > STALE_MS
+        if (cur != null && wasUnknown && !d.isTest && System.currentTimeMillis() - lastDrop > 10 * 60_000L) {
+            lastDrop = System.currentTimeMillis()
+            val n = srv.dropUnsubscribed()
+            if (n > 0) log("Door is readable again; asked $n Home device${if (n == 1) "" else "s"} not listening for updates to reconnect")
+        }
     }
 
     fun setObstruction(slot: Int, on: Boolean) {
