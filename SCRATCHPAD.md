@@ -12,7 +12,8 @@
   2. If Home shows No Response again, read the agent's log lines
      "No door on the hidden display (myQ shows ...)" and "Closing a
      pop-up over myQ": they name what myQ was showing.
-  3. Owner confirms Home shows Closed, then opens and closes once from the lock screen on 1.6 (the
+  3. Optional: allow `adb shell am broadcast ... TestDoorReceiver --es door:*`
+     in .claude/settings.local.json so the agent can run door tests itself. (the
      command path changed; not moved by the agent this session).
   4. Watch for Google's email confirming the package registration.
 - **Reaching the Pixel**: start the SDK adb server from the Terminal
@@ -68,5 +69,13 @@
   subscribed. 1.6 (Decision 011): HomeKit opens after the first reading;
   unsubscribed connections are dropped when a door becomes readable
   again. Installed: 21 subscriptions within a second, no errors.
-- **Left**: Pixel on 1.6, v1.6 released, door CLOSED. Owner to confirm
-  Home shows Closed and to open and close once from the lock screen.
+- **Then**: owner opened and closed from Home: worked, but No Response
+  during motion. Agent rejected working taps: myQ animates the button
+  (`animated_state`) at once while the status line lags up to ~15 s, and
+  its Compose screen sends no accessibility events, so reads were stale.
+  1.7 (Decision 012): `clearCache()` before every read; a changed button
+  look counts as accepted; door reported opening/closing while animated.
+  Owner test from Home: OPEN accepted in 0.8 s, OPENING at once, open at
+  14 s; CLOSE accepted in 0.8 s, CLOSING at once, closed at 24 s; no
+  error replies to Home.
+- **Left**: Pixel on 1.7, v1.7 released, door CLOSED.
