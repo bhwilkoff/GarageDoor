@@ -12,7 +12,7 @@ that apply to Claude Code alone belong here.
 - **Auto memory** is the memory ratchet's home:
   `~/.claude/projects/<repo>/memory/`, with `MEMORY.md` as its index.
   Save corrections and confirmed choices there with a `**Why:**` line.
-- **Session start**: `.claude/hooks/session-start.sh` prints the
-  Current State section of `SCRATCHPAD.md` at launch.
+- **Session start**: the `fleet` plugin's brief reports the checkout and
+  the next work at launch.
 - **Verifying a picture**: render to PNG and `Read` it before you call
   a visual change done.
