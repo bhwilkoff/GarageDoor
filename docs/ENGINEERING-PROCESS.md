@@ -72,7 +72,7 @@ exist for exactly this, and `docs/CI-FLEET.md` carries the rest.
 ## 3. A test is not a test until you have seen it fail
 
 Write the check. Then break the code it guards, on purpose, and confirm
-the check fails. Then record the failure count in the commit message.
+the check fails.
 
 This is not ceremony. Archive Watch had a function meant to recognize
 the Apple TV home screen that returned False for every frame since the
@@ -80,16 +80,9 @@ day it was ported. The port had added a defensive branch the original
 did not have, and a bare `except` hid it, so a guard built on it never
 ran once. A test that has never failed might be asserting nothing at all.
 
-The commit records the control like this:
-
-```
-test_pulse_collect      55 cases; 7 fail with relevant() stubbed to True
-test_sw_bypass           9 cases; 2 fail with the /pulse bypass removed
-CatalogCorruptionTest    6 cases; 4 fail when matching the bare word "corrupt"
-```
-
-**Apply it:** no new check lands without a line like one of those. If
-you cannot make it fail, you do not yet know what it tests.
+**Apply it:** `docs/TESTING.md` is the standard. The break is written on the
+test's card, and `tools/testproof.py` makes it, at the commit and again in
+CI. If you cannot make a test fail, you do not yet know what it tests.
 
 ## 4. Verify on the glass, in the environment that ships
 
@@ -312,7 +305,8 @@ of them cost it silently.
    build.
 3. **Measure** before theorizing. Write down what you ruled out, and
    how.
-4. **Write the test, then break it,** and record the failure count.
+4. **Write the test, then break the feature** and see it fail
+   (`docs/TESTING.md`).
 5. **Verify in the shipping environment,** and say exactly what you
    verified.
 6. **Bump** the version in `AppVersion.xcconfig`.
@@ -326,6 +320,8 @@ of them cost it silently.
 | Concern | File |
 |---|---|
 | Product health, every channel | `docs/PRODUCT-PULSE.md`, `tools/pulse_collect.py` |
+| What a test is for, and its proof | `docs/TESTING.md`, `tools/testproof.py` |
+| Judging design and copy | `docs/DESIGN-COPY-REVIEW.md` |
 | Workflow health and alerting | `docs/CI-FLEET.md`, `tools/audit_workflow_health.py` |
 | Workflow shape gates | `tools/check_workflow_gates.py` |
 | Shared-index safety | `tools/sqlite_publish_guard.py` |
