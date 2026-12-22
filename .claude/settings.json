@@ -50,5 +50,14 @@
 
       "Bash(open *)"
     ]
+  },
+  "enabledPlugins": {
+    "app-data@universal-app-skills": true,
+    "app-method@universal-app-skills": true,
+    "app-platforms@universal-app-skills": true,
+    "app-shipping@universal-app-skills": true,
+    "ios-engineering-skills@swift-ios-skills": true,
+    "swift-core-skills@swift-ios-skills": true,
+    "swiftui-skills@swift-ios-skills": true
   }
 }
