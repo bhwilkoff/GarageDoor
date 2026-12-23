@@ -94,6 +94,18 @@ def skill_name(skill_md):
 
 
 agents_skills = ROOT / ".agents/skills"
+
+# Skills come from plugins. Each plugin in PLUGIN-SKILLS.json must be
+# enabled, and its marketplace registered, in .claude/settings.json.
+plugin_names = set()
+claude_settings = json.loads((ROOT / ".claude/settings.json").read_text())
+enabled = claude_settings.get("enabledPlugins", {})
+markets = claude_settings.get("extraKnownMarketplaces", {})
+for plugin, names in json.loads((SKILLS / "PLUGIN-SKILLS.json").read_text())["plugins"].items():
+    plugin_names |= set(names)
+    check(enabled.get(plugin) is True, f"{plugin} is enabled in .claude/settings.json")
+    check(plugin.split("@")[1] in markets, f"marketplace of {plugin} is registered in .claude/settings.json")
+
 for entry in sorted(agents_skills.iterdir()):
     md = entry / "SKILL.md"
     check(md.is_file(), f".agents/skills/{entry.name} resolves to a SKILL.md")
@@ -105,13 +117,13 @@ for entry in sorted(agents_skills.iterdir()):
               str(target))
 
 # A hyphenated name in backticks, on a line about skills or in the AGENTS.md
-# skill table, is a skill name. Each must exist.
+# skill table in docs/AGENT-NOTES.md, is a skill name. Each must exist.
 missing = set()
-for doc in [ROOT / "AGENTS.md", ROOT / "GEMINI.md", *sorted((ROOT / "docs/path").glob("*.md")),
+for doc in [ROOT / "AGENTS.md", ROOT / "docs/AGENT-NOTES.md", ROOT / "GEMINI.md", *sorted((ROOT / "docs/path").glob("*.md")),
             *sorted((ROOT / "docs/platforms").glob("*.md"))]:
     text = doc.read_text()
-    table = re.search(r"^## How we build\n(.*?)^## ", text, re.M | re.S)
-    table_lines = set(table.group(1).splitlines()) if table and doc.name == "AGENTS.md" else set()
+    table = re.search(r"^## Which skill\n(.*?)^## ", text, re.M | re.S)
+    table_lines = set(table.group(1).splitlines()) if table and doc.name == "AGENT-NOTES.md" else set()
     lines = text.splitlines()
     for i, line in enumerate(lines):
         window = " ".join(lines[max(0, i - 1): i + 2]).lower()
@@ -119,9 +131,9 @@ for doc in [ROOT / "AGENTS.md", ROOT / "GEMINI.md", *sorted((ROOT / "docs/path")
             continue
         for m in re.finditer(r"`([a-z0-9]+(?:-[a-z0-9]+)+)`", line):
             name = m.group(1)
-            if not (SKILLS / name).is_dir() and not (agents_skills / name).is_dir():
+            if name not in plugin_names and not (SKILLS / name).is_dir() and not (agents_skills / name).is_dir():
                 missing.add((str(doc.relative_to(ROOT)), name))
-check(not missing, "every skill named in AGENTS.md, GEMINI.md, docs/path, and docs/platforms exists",
+check(not missing, "every skill named in AGENTS.md, docs/AGENT-NOTES.md, GEMINI.md, docs/path, and docs/platforms exists",
       ", ".join(f"{d}: {n}" for d, n in sorted(missing)))
 
 print(f"\n{'FAIL' if fails else 'PASS'}: {len(fails)} failure(s)")
