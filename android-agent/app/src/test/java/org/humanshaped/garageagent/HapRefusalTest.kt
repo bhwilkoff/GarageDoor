@@ -43,10 +43,10 @@ class HapRefusalTest {
         server.stop()
     }
 
-    private fun socket() = Socket("127.0.0.1", server.boundPort).also { it.soTimeout = 10_000; sockets.add(it) }
+    private fun socket(port: Int = server.boundPort) = Socket("127.0.0.1", port).also { it.soTimeout = 10_000; sockets.add(it) }
 
-    private inner class Client {
-        private val sock = socket()
+    private inner class Client(port: Int = server.boundPort) {
+        private val sock = socket(port)
         private val input = sock.getInputStream().buffered()
         private val out = sock.getOutputStream()
         var readKey: ByteArray? = null
@@ -154,6 +154,21 @@ class HapRefusalTest {
         assertTrue(Client().request("GET /accessories").first.contains("470"))
     }
 
+    @Test fun aSilentStrangerIsDroppedButAQuietHomeIsNot() {
+        pair()
+        val quick = HapServer(identity, door, "Door", "test", 0, {}, unverifiedTimeoutMs = 1_500) {}.also { it.start() }
+        try {
+            val home = Client(quick.boundPort)
+            assertEquals(null, verify(home)[Tlv8.ERROR])
+            val stranger = socket(quick.boundPort)
+            assertEquals("the stranger was closed", -1, stranger.getInputStream().read())
+            Thread.sleep(500)
+            assertTrue("Home still has its connection", home.request("GET /characteristics?id=1.11").first.contains("200"))
+        } finally {
+            quick.stop()
+        }
+    }
+
     @Test fun aWrongSetupCodeCannotGoOnToPair() {
         val c = Client()
         val (m4, srp) = startSetup(c, "000-00-001")
@@ -190,5 +205,9 @@ class HapRefusalTest {
         Thread.sleep(50)
         assertTrue(c.request("PUT /characteristics", write(3)).first.contains("207"))
         assertEquals(emptyList<Int>(), door.commands)
+        // The same write with a good id gets through, so it was the id that stopped the others.
+        c.request("PUT /prepare", """{"pid":4,"ttl":60000}""".toByteArray())
+        assertTrue(c.request("PUT /characteristics", write(4)).first.contains("204"))
+        assertEquals(listOf(0), door.commands)
     }
 }

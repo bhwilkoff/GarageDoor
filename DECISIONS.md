@@ -385,7 +385,9 @@ failed, and the person asks again.
 **The rule**: the HomeKit server refuses bodies over 64 KB, keeps at most
 8 connections that have not proven who they are, and drops them when
 silent for 3 minutes. Saved secrets are written twice, fsynced; if neither
-copy reads, both are set aside and the app says to pair again. When one
+copy reads, both are set aside and the app says to pair again. That is
+decided only after the Android Keystore proves it is working: when it is
+the Keystore that fails, the files stay where they are. When one
 door vanishes from myQ as one appears, the owner is asked whether it was
 renamed; the agent never decides that itself.
 

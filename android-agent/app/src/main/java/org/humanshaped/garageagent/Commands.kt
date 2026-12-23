@@ -263,7 +263,8 @@ class CommandRunner(private val ui: DoorUi, private val sink: DoorSink, private 
             sink.log("myQ did not accept the tap")
             return
         }
-        sink.target(slot, desired)
+        // A request that replaced this one during the tap owns the target now.
+        if (!cmd.superseded) sink.target(slot, desired)
         cmd.accept()
         home()?.let { sink.report(overlay(it)) }
 

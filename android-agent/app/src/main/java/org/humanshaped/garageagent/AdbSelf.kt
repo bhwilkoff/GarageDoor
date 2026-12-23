@@ -94,24 +94,24 @@ object AdbSelf {
     @Synchronized
     fun keyPair(): Pair<PrivateKey, X509Certificate> {
         try {
-            if (hasKey()) return load()
-        } catch (e: Exception) {
-            Agent.log("The agent's adb key cannot be read (${e.javaClass.simpleName}); making a new one. Pair the agent again.")
+            loadKey()?.let { return it }
+        } catch (e: Vault.Damaged) {
+            Agent.log("The agent's adb key cannot be read (${e.cause?.javaClass?.simpleName}); making a new one. Pair the agent again.")
             Vault.setAside(vaultFile())
         }
         val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         seal(kp.private.encoded, selfSignedCert(kp.private, kp.public.encoded))
         Agent.log("Created the agent's own adb key")
-        return load()
+        return loadKey()!!
     }
 
-    private fun load(): Pair<PrivateKey, X509Certificate> {
-        val blob = ByteBuffer.wrap(Vault.read(vaultFile())!!)
+    private fun loadKey(): Pair<PrivateKey, X509Certificate>? = Vault.load(vaultFile()) { bytes ->
+        val blob = ByteBuffer.wrap(bytes)
         val pk8 = ByteArray(blob.int).also { blob.get(it) }
         val crt = ByteArray(blob.remaining()).also { blob.get(it) }
         val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pk8))
         val cert = CertificateFactory.getInstance("X.509").generateCertificate(crt.inputStream()) as X509Certificate
-        return key to cert
+        key to cert
     }
 
     // ---- a minimal self-signed X.509 certificate (adb only checks the public key) ----

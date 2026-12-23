@@ -30,10 +30,11 @@ class CommandRunnerTest {
     private class Sink : DoorSink {
         val obstructions = mutableListOf<Boolean>()
         val lines = mutableListOf<String>()
+        val targets = mutableListOf<DoorPhase>()
         override fun report(screen: Screen?, fault: String?) {}
         override fun fault(fault: String, slot: Int) {}
         override fun log(msg: String) { lines.add(msg) }
-        override fun target(slot: Int, desired: DoorPhase) {}
+        override fun target(slot: Int, desired: DoorPhase) { targets.add(desired) }
         override fun obstruction(slot: Int, on: Boolean) { obstructions.add(on) }
     }
 
@@ -65,6 +66,7 @@ class CommandRunnerTest {
         run(cmd)
         assertEquals(1, ui.taps)
         assertTrue(cmd.accepted)
+        assertEquals(listOf(DoorPhase.OPEN), sink.targets)
     }
 
     @Test fun aCommandThatReachesTheDoorTooLateDoesNotTap() {
@@ -88,6 +90,15 @@ class CommandRunnerTest {
         run(open)
         assertEquals(0, ui.taps)
         assertTrue(open.failed)
+    }
+
+    @Test fun aCommandReplacedJustAfterItsTapLeavesHomesTargetAlone() {
+        movesLikeMyq("Open")
+        val move = ui.onTap
+        ui.onTap = { move(); board.submit(0, DoorPhase.CLOSED) }
+        run(board.submit(0, DoorPhase.OPEN).first)
+        assertEquals(1, ui.taps)
+        assertEquals("Home shows the close the person asked for last", emptyList<DoorPhase>(), sink.targets)
     }
 
     @Test fun aPopupAfterTheTapNeverCausesASecondTap() {
