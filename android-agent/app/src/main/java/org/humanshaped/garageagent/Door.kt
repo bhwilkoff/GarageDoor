@@ -37,7 +37,7 @@ const val DISPLAY_GRACE_MS = 2 * 60_000L
 
 /** Whether the hidden display has been down, with no reading by any other way, for too long to trust the last one. */
 fun doorUnwatched(now: Long, displayMissingSince: Long, lastReadAt: Long): Boolean =
-    now - displayMissingSince > DISPLAY_GRACE_MS
+    now - maxOf(displayMissingSince, lastReadAt) > DISPLAY_GRACE_MS
 
 /** How to say what is known about a door: its state now, or when it was last seen and as what. */
 fun stateWords(s: DoorSnapshot, now: Long, ago: (Long) -> String): String {

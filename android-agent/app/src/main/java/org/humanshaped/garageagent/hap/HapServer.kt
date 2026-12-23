@@ -467,6 +467,7 @@ class HapServer(
                     input = DecryptingStream()
                     controllerId = ctrlId
                     isVerified = true
+                    socket.soTimeout = 0
                     verifyPriv = null
                     log("Session verified for ${ctrlId.take(8)} from $peer")
                 }
@@ -520,7 +521,7 @@ class HapServer(
             val items = body.optJSONArray("characteristics") ?: JSONArray()
             val pid = body.opt("pid")?.toString()
             if (pid != null) {
-                val valid = false && pid == preparedId && System.currentTimeMillis() <= preparedUntil
+                val valid = pid == preparedId && System.currentTimeMillis() <= preparedUntil
                 preparedId = null
                 if (!valid) {
                     log("Timed write rejected: pid unknown or expired")
