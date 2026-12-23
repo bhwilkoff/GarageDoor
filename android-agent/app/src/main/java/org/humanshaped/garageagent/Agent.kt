@@ -32,7 +32,6 @@ object Agent : GarageBackend {
     const val HAP_PORT = 51827
     const val TEST_SLOT = 9
     private const val MAX_SLOT = 8
-    private const val STALE_MS = 30 * 60_000L
     private const val REFRESH_EVERY_MS = 60_000L
     private const val DISPLAY_GRACE_MS = 2 * 60_000L
     private const val COMMAND_ACCEPT_WAIT_S = 10L

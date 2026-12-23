@@ -28,3 +28,14 @@ data class DoorSnapshot(
     val seenAt: Long,
     val fault: String? = null,
 )
+
+/** A reading older than this is no longer the door's state. */
+const val STALE_MS = 30 * 60_000L
+
+/** How to say what is known about a door: its state now, or when it was last seen and as what. */
+fun stateWords(s: DoorSnapshot, now: Long, ago: (Long) -> String): String {
+    fun word(p: DoorPhase) = p.name.lowercase()
+    if (s.fault == null && s.phase != DoorPhase.UNKNOWN && s.seenAt > 0 && now - s.seenAt <= STALE_MS) return word(s.phase)
+    val last = if (s.phase != DoorPhase.UNKNOWN) s.phase else DoorText.parse(s.rawText)
+    return if (last == DoorPhase.UNKNOWN || s.seenAt == 0L) "unknown" else "last seen ${word(last)}, ${ago(s.seenAt)}"
+}

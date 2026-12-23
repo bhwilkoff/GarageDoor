@@ -2,11 +2,12 @@ plugins {
     id("com.android.application")
 }
 
-val marketingVersion: String = rootProject.file("../AppVersion.xcconfig")
-    .readLines()
-    .firstOrNull { it.trimStart().startsWith("MARKETING_VERSION") }
+val versionFile = rootProject.file("../AppVersion.xcconfig").readLines()
+fun versionSetting(name: String): String = versionFile
+    .firstOrNull { it.trimStart().startsWith(name) }
     ?.substringAfter("=")?.trim()
-    ?: error("MARKETING_VERSION not found in AppVersion.xcconfig")
+    ?: error("$name not found in AppVersion.xcconfig")
+val marketingVersion = versionSetting("MARKETING_VERSION")
 
 // Release signing comes from the environment (CI secrets, or release.sh reading the
 // macOS Keychain). Without it, release builds are left unsigned.
@@ -20,7 +21,7 @@ android {
         applicationId = "org.humanshaped.garageagent"
         minSdk = 33
         targetSdk = 36
-        versionCode = 9
+        versionCode = versionSetting("CURRENT_PROJECT_VERSION").toInt()
         versionName = marketingVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

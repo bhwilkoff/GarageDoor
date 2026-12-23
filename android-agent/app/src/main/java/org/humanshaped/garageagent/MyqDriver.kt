@@ -127,7 +127,7 @@ class MyqDriver(private val service: AgentService) {
 
     /**
      * The structure of myQ's screen as indented lines: view id (without the package),
-     * class, content description, whether it is clickable, and short text. For Share
+     * class, whether it is clickable, and door states (other text is masked). For Share
      * report and for adapting to myQ layouts the author has not seen.
      */
     fun outline(maxLines: Int = 120): String {
@@ -138,8 +138,8 @@ class MyqDriver(private val service: AgentService) {
             if (n == null || depth > 40 || lines >= maxLines) return
             val id = n.viewIdResourceName?.substringAfter(":id/")
             val cls = n.className?.toString()?.substringAfterLast('.')
-            val desc = n.contentDescription?.toString()?.take(40)
-            val text = n.text?.toString()?.take(40)
+            val desc = n.contentDescription?.toString()?.let { Redact.screenText(it) }
+            val text = n.text?.toString()?.let { Redact.screenText(it) }
             val b = Rect().also { n.getBoundsInScreen(it) }
             val parts = listOfNotNull(cls, id?.let { "#$it" }, desc?.let { "desc=\"$it\"" }, text?.let { "\"$it\"" },
                 if (n.isClickable) "click" else null, if (n.isScrollable) "scroll" else null, "[${b.left},${b.top},${b.right},${b.bottom}]")

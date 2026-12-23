@@ -11,8 +11,8 @@ perfect.
 
 **The report**
 In Garage Agent on the Android phone, tap **Share report**, choose
-**Copy**, and paste it between the lines below. It has no passwords and no
-setup code in it.
+**Copy**, and paste it between the lines below. It has no passwords, setup code,
+door names, or addresses in it, and you can read it before you copy it.
 
 ```
 paste the report here

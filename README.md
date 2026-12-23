@@ -177,8 +177,9 @@ next thing to fix, and most things fix themselves within a minute or two.
 </details>
 
 **Still stuck?** In Garage Agent, tap **Share report**. It writes a
-plain-text summary of everything it checks, with no passwords and no
-setup code. Paste it into a
+plain-text summary of everything it checks, without passwords, the
+setup code, door names, or addresses, and shows it to you before it is
+shared. Paste it into a
 [new issue](https://github.com/bhwilkoff/GarageDoor/issues/new?template=problem.md)
 and tell me what happened.
 
