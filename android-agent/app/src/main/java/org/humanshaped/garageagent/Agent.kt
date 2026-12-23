@@ -353,7 +353,6 @@ object Agent : GarageBackend {
     fun reportCards(cards: List<Card>) {
         val now = System.currentTimeMillis()
         lastReadAt = now
-        val dupes = cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
         screenProblem = problemWith(cards)
         val dupes = duplicateNames(cards)
         val known = realDoors()
