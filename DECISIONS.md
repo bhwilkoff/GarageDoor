@@ -356,3 +356,24 @@ to read the opening and closing animation."
   animated button's look; use it if myQ changes the animation.
 - `adb shell am broadcast -n org.humanshaped.garageagent/.TestDoorReceiver
   --es door open|close` runs the same command Home sends (shell only).
+
+## 013: One request, at most one tap, and only while Home is still waiting
+
+**Decided**: 2026-12-23, after a code audit. Replaces the one retry in
+Decision 010.
+
+**The rule**: a command taps the door once or not at all. It does not tap
+once Home has been told the request failed (8 seconds after the request
+is the latest first tap), or once a newer request for that door has
+replaced it. A new request also interrupts a scheduled check and the
+watching phase of an earlier command.
+
+**Why**: the accept wait timed out without cancelling the queued work, so
+a door reported as failed could open minutes later. The retry after a
+pop-up could tap a door that was already moving, which stops or reverses
+it, because myQ's status line lags by up to 15 seconds. Waiting out that
+lag would put any second tap after Home had given up.
+
+**How to apply**: all of this is `Commands.kt`, which has no Android in
+it and is tested in `src/test`. A tap a pop-up swallowed is reported as
+failed, and the person asks again.

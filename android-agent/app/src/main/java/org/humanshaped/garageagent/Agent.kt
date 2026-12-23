@@ -34,6 +34,7 @@ object Agent : GarageBackend {
     private const val MAX_SLOT = 8
     private const val STALE_MS = 30 * 60_000L
     private const val REFRESH_EVERY_MS = 60_000L
+    private const val DISPLAY_GRACE_MS = 2 * 60_000L
     private const val COMMAND_ACCEPT_WAIT_S = 10L
     const val TEST_DOOR_NAME = "Test Door"
 
@@ -62,9 +63,7 @@ object Agent : GarageBackend {
     /** Something about myQ's screen that stops the agent from acting, in plain words. */
     @Volatile var screenProblem: String? = null
         private set
-    /** While a command runs, the target is what was asked for, not what myQ's lagging text implies. */
-    @Volatile var commandActive: Int? = null
-    @Volatile var inFlight: DoorPhase? = null
+    val commands = CommandBoard()
     @Volatile var started = false
         private set
 
@@ -257,6 +256,8 @@ object Agent : GarageBackend {
         val now = System.currentTimeMillis()
         if (d.hiddenDisplayId() != null) { hostMissingSince = 0L; hostFailures = 0; return }
         if (hostMissingSince == 0L) { hostMissingSince = now; return }
+        // With no way to check the door, an old "closed" must not keep being served to Home.
+        if (now - hostMissingSince > DISPLAY_GRACE_MS) reportFault("The private myQ screen is down")
         if (now - hostMissingSince < 20_000L || now < nextHostAttempt) return
         log("Hidden display is missing; restarting it")
         if (AdbSelf.startDisplayHost(appContext)) {
@@ -304,15 +305,11 @@ object Agent : GarageBackend {
     }
 
     /** One reading of myQ's screen: every door card it showed. */
-    fun reportCards(cards: List<MyqDriver.Card>) {
+    fun reportCards(cards: List<Card>) {
         val now = System.currentTimeMillis()
         lastReadAt = now
         val dupes = cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
-        screenProblem = when {
-            dupes.isNotEmpty() -> "myQ shows more than one door named \"${dupes.first()}\". Give each door its own name in myQ, and Garage Agent will tell them apart."
-            cards.size > 1 && cards.any { it.name == null } -> "myQ shows ${cards.size} doors, but Garage Agent could not read all of their names, so it will not press anything."
-            else -> null
-        }
+        screenProblem = problemWith(cards)
         var changed = false
         val seen = mutableSetOf<Int>()
         for ((i, card) in cards.withIndex()) {
@@ -360,11 +357,13 @@ object Agent : GarageBackend {
         if (merged.phase != old.phase || merged.fault != old.fault) {
             log("Door$name: ${merged.phase}${merged.rawText?.let { " (\"$it\")" } ?: ""}${merged.fault?.let { " fault: $it" } ?: ""}")
         }
-        val newTarget = if (commandActive == d.slot) d.target else when (merged.phase) {
+        val newTarget = if (commands.holds(d.slot) != null) d.target else when (merged.phase) {
             DoorPhase.OPEN, DoorPhase.OPENING -> 0
             DoorPhase.CLOSED, DoorPhase.CLOSING -> 1
             else -> d.target
         }
+        // Closed is closed however it got there, so an old obstruction warning no longer applies.
+        if (merged.fault == null && merged.phase == DoorPhase.CLOSED) setObstruction(d.slot, false)
         val srv = server ?: return
         if (newTarget != null && newTarget != d.target) {
             d.target = newTarget
@@ -390,7 +389,12 @@ object Agent : GarageBackend {
         server?.notifyChanged(Iid.door(slot, Iid.OBSTRUCTION), on)
     }
 
-    fun setTarget(slot: Int, t: Int) { doors[slot]?.target = t }
+    fun setTarget(slot: Int, t: Int) {
+        val d = doors[slot] ?: return
+        if (d.target == t) return
+        d.target = t
+        server?.notifyChanged(Iid.door(slot, Iid.TARGET_DOOR), t)
+    }
 
     // ---- GarageBackend ----
 
@@ -439,22 +443,17 @@ object Agent : GarageBackend {
         }
         screenProblem?.let { log("Command refused: $it"); return HapStatus.COMMUNICATION_FAILURE }
         val desired = if (target == 0) DoorPhase.OPEN else DoorPhase.CLOSED
-        synchronized(this) {
-            if (commandActive == slot && inFlight == desired) {
-                log("Repeat $desired while one is running; acknowledged")
-                return HapStatus.SUCCESS
-            }
-            inFlight = desired
-        }
+        val (cmd, new) = commands.submit(slot, desired)
         val name = d.myqName.takeIf { realDoors().size > 1 }
+        if (new) drv.execute(cmd, name) else log("Repeat $desired while one is running")
         val accepted = try {
-            drv.command(slot, name, desired).get(COMMAND_ACCEPT_WAIT_S, TimeUnit.SECONDS)
+            cmd.answer.get(COMMAND_ACCEPT_WAIT_S, TimeUnit.SECONDS)
         } catch (e: Exception) {
             log("Command $desired not accepted in time: ${e.javaClass.simpleName}")
-            false
+            cmd.abandon()
         }
         if (!accepted) return HapStatus.COMMUNICATION_FAILURE
-        d.target = target
+        setTarget(slot, target)
         return HapStatus.SUCCESS
     }
 
