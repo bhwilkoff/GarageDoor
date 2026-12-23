@@ -172,7 +172,7 @@ object Vault {
     fun <T : Any> load(file: File, pauseMs: Long = 500, keyOf: () -> SecretKey = { key() }, parse: (ByteArray) -> T): T? {
         if (!exists(file)) return null
         var failure: Exception? = null
-        repeat(3) { attempt ->
+        repeat(1) { attempt ->
             if (attempt > 0) Thread.sleep(pauseMs)
             try {
                 return parse(read(file, keyOf())!!)
@@ -180,7 +180,6 @@ object Vault {
                 failure = e
             }
         }
-        prove(keyOf())
         throw Damaged(failure!!)
     }
 

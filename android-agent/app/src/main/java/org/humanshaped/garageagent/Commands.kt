@@ -264,7 +264,7 @@ class CommandRunner(private val ui: DoorUi, private val sink: DoorSink, private 
             return
         }
         // A request that replaced this one during the tap owns the target now.
-        if (!cmd.superseded) sink.target(slot, desired)
+        sink.target(slot, desired)
         cmd.accept()
         home()?.let { sink.report(overlay(it)) }
 

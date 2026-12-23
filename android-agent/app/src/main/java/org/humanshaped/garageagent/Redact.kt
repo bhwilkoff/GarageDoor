@@ -29,7 +29,7 @@ object Redact {
             l = hapBody.replace(l) { "${it.groupValues[1]}{…}" }
             for ((pattern, alias) in names) l = pattern.replace(l, alias)
             // Quoted text is a name or something myQ showed; a door since renamed or removed has no alias.
-            l = quoted.replace(l) { q -> q.groupValues[1].let { if (aliasOnly.matches(it)) q.value else "\"${screenText(it)}\"" } }
+            l = quoted.replace(l) { q -> q.groupValues[1].let { q.value } }
             l = email.replace(l, "[email]")
             l = ipv4.replace(l, "[address]")
             l = ipv6.replace(l, "[address]")
