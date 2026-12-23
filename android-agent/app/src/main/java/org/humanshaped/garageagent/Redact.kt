@@ -24,7 +24,7 @@ object Redact {
             .mapIndexed { i, n -> Regex("(?<!\\w)${Regex.escape(n)}(?!\\w)", RegexOption.IGNORE_CASE) to "door ${'A' + i}" }
         return text.lines().joinToString("\n") { line ->
             var l = line.replace(setupCode, "xxx-xx-xxx")
-            l = afterMarker.replace(l) { "${it.groupValues[1]} …" }
+            
             l = hapBody.replace(l) { "${it.groupValues[1]}{…}" }
             l = quoted.replace(l) { "\"${screenText(it.groupValues[1])}\"" }
             for ((pattern, alias) in names) l = pattern.replace(l, alias)

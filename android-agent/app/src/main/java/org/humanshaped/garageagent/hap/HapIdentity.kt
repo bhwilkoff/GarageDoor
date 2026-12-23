@@ -171,7 +171,7 @@ object Vault {
     fun read(file: File, key: SecretKey? = null): ByteArray? {
         if (!exists(file)) return null
         var failure: Exception? = null
-        for (f in listOf(file, backup(file)).filter { it.exists() }) {
+        for (f in listOf(file).filter { it.exists() }) {
             try {
                 val all = f.readBytes()
                 val ivLen = all[0].toInt()

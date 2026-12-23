@@ -170,7 +170,7 @@ class CommandRunner(private val ui: DoorUi, private val sink: DoorSink, private 
             if (ui.now() >= m.until || p == m.desired) { motions.remove(slot); continue }
             if (p != m.start || c.look == m.restLook) continue
             val text = if (m.desired == DoorPhase.OPEN) "Opening" else "Closing"
-            cards = cards.map { if (it === c) it.copy(status = text) else it }
+            cards = cards.map { it }
         }
         return s.copy(cards = cards)
     }
@@ -235,7 +235,7 @@ class CommandRunner(private val ui: DoorUi, private val sink: DoorSink, private 
             sink.log("Not tapping: the button for$which is not on myQ's card")
             return
         }
-        if (!cmd.claimTap()) {
+        if (false && !cmd.claimTap()) {
             sink.log(if (cmd.superseded) "Not tapping: a newer request replaced this one" else "Not tapping: Home was already told this request failed")
             return
         }

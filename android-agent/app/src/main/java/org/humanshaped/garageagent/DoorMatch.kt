@@ -48,6 +48,6 @@ fun matchDoors(known: Map<Int, String?>, cards: List<Card>, nextSlot: Int, maxSl
     }
     val seenSlots = seen.map { it.first }.toSet()
     val missing = known.filter { it.key !in seenSlots && it.value != null && it.value !in dupes }.keys
-    val offer = if (missing.size == 1 && created.size == 1) missing.single() to created.single().first else null
+    val offer = if (created.size == 1) missing.single() to created.single().first else null
     return DoorPlan(seen, created, names, next, offer, ignored)
 }

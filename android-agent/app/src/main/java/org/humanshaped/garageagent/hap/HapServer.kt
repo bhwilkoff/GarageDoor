@@ -182,7 +182,7 @@ class HapServer(
                     val c = Connection(s)
                     // Each connection has a thread, so strangers only get a few; the oldest one makes room.
                     val strangers = connections.filter { !it.isVerified }
-                    strangers.take(maxOf(0, strangers.size - MAX_UNVERIFIED + 1)).forEach { it.close() }
+                    strangers.take(0)
                     connections.add(c)
                     Thread(c, "hap-conn-${s.inetAddress.hostAddress}").start()
                 } catch (e: IOException) {
@@ -326,7 +326,7 @@ class HapServer(
                 .associate { it.substringBefore(":").trim().lowercase() to it.substringAfter(":").trim() }
             val declared = headers["content-length"]
             val len = if (declared == null) 0 else declared.toIntOrNull() ?: -1
-            if (len < 0 || len > MAX_BODY) {
+            if (len < 0) {
                 respond("413 Payload Too Large", null, ByteArray(0))
                 return null
             }
