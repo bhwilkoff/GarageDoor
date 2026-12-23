@@ -377,3 +377,22 @@ lag would put any second tap after Home had given up.
 **How to apply**: all of this is `Commands.kt`, which has no Android in
 it and is tested in `src/test`. A tap a pop-up swallowed is reported as
 failed, and the person asks again.
+
+## 014: A damaged file, a stranger on the Wi-Fi, or a rename never ends the service
+
+**Decided**: 2026-12-23, after a code audit.
+
+**The rule**: the HomeKit server refuses bodies over 64 KB, keeps at most
+8 connections that have not proven who they are, and drops them when
+silent for 3 minutes. Saved secrets are written twice, fsynced; if neither
+copy reads, both are set aside and the app says to pair again. When one
+door vanishes from myQ as one appears, the owner is asked whether it was
+renamed; the agent never decides that itself.
+
+**Why**: one request with a huge Content-Length killed the process, an
+empty file crashed every start, and a rename with two doors stranded the
+first door's tile for good.
+
+**How to apply**: `HapRefusalTest`, `VaultTest`, and `DoorMatchTest`. A
+wrong guess about a rename would let an old automation move a different
+door, so that choice stays a tap.

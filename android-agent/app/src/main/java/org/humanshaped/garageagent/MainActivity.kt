@@ -36,7 +36,10 @@ class MainActivity : Activity() {
         val detail: String,
         val action: String? = null,
         val run: (() -> Unit)? = null,
-    )
+    ) {
+        var secondAction: String? = null
+        var runSecond: (() -> Unit)? = null
+    }
 
     private inner class Row(parent: LinearLayout) {
         val title = text(17f, bold = true)
@@ -54,6 +57,9 @@ class MainActivity : Activity() {
             button.setOnClickListener { run?.invoke() }
             parent.addView(box)
         }
+        val second = Button(this@MainActivity).also { b -> (button.parent as LinearLayout).addView(b) }
+        var runSecond: (() -> Unit)? = null
+        init { second.setOnClickListener { runSecond?.invoke() } }
         fun show(c: Check) {
             title.text = c.title
             state.text = if (c.ok) "Done" else "Needs you"
@@ -64,6 +70,9 @@ class MainActivity : Activity() {
             button.text = c.action ?: ""
             button.visibility = if (c.action == null) View.GONE else View.VISIBLE
             run = c.run
+            second.text = c.secondAction ?: ""
+            second.visibility = if (c.secondAction == null) View.GONE else View.VISIBLE
+            runSecond = c.runSecond
         }
     }
 
@@ -222,6 +231,7 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val readingFresh = Agent.screenProblem == null && real.all { it.snapshot.seenAt > 0 && now - it.snapshot.seenAt < 5 * 60_000L && it.snapshot.fault == null }
         val gone = real.firstOrNull { it.slot != 0 && it.missingSince > 0 && now - it.missingSince > 10 * 60_000L }
+        val renamed = Agent.renameOffer()
         fun reading(d: Agent.Door): String {
             val x = d.snapshot
             val prefix = if (real.size > 1 || d.isTest) "${d.label}: " else "Last reading: "
@@ -268,7 +278,7 @@ class MainActivity : Activity() {
                 paired && !shellBroken && pairing !in setOf(PairingFlow.Step.WAITING_FOR_DIALOG, PairingFlow.Step.WAITING_FOR_CODE, PairingFlow.Step.PAIRING),
                 when {
                     pairing != PairingFlow.Step.IDLE -> PairingFlow.message
-                    shellBroken -> "This phone no longer accepts the agent's key (the pairing was removed, or wireless debugging is off). Pair again."
+                    shellBroken -> "The agent could not use wireless debugging (it is off, or the pairing was removed). Pair again."
                     paired -> "Paired."
                     else -> "Tap Pair, then in Wireless debugging tap \"Pair device with pairing code\" and type the code into the notification."
                 },
@@ -303,10 +313,21 @@ class MainActivity : Activity() {
                 if (real.size > 1) "6. Doors" else "6. Door reading",
                 "The agent checks myQ every minute and tells Apple Home. Each door is matched by its name in myQ, so the right door always moves. A reading it cannot trust shows in Home as No Response, never as a guess.",
                 readingFresh,
-                (listOfNotNull(Agent.screenProblem) + Agent.doors().map { reading(it) }).joinToString("\n"),
-                if (gone != null) "Remove \"${gone.myqName}\" from Apple Home" else "Check now",
-            ) {
-                if (gone != null) Agent.forgetDoor(gone.slot) else Agent.requestRefresh("checked from the agent screen")
+                (listOfNotNull(
+                    Agent.screenProblem,
+                    renamed?.let { (old, new) -> "If you renamed \"${old.myqName}\" to \"${new.myqName}\" in myQ, keep its Home tile and automations." },
+                ) + Agent.doors().map { reading(it) }).joinToString("\n"),
+                if (renamed != null) "Same door, renamed" else if (gone != null) "Remove \"${gone.myqName}\" from Apple Home" else "Check now",
+                {
+                    if (renamed != null) Agent.acceptRename()
+                    else if (gone != null) Agent.forgetDoor(gone.slot)
+                    else Agent.requestRefresh("checked from the agent screen")
+                },
+            ).apply {
+                if (renamed != null && gone != null) {
+                    secondAction = "Remove \"${gone.myqName}\" from Apple Home"
+                    runSecond = { Agent.forgetDoor(gone.slot) }
+                }
             },
             Check(
                 "7. Apple Home",
@@ -315,6 +336,7 @@ class MainActivity : Activity() {
                 if (id.isPaired) {
                     "Your Home is connected (${id.pairings.size} device${if (id.pairings.size == 1) "" else "s"}). Add a door in myQ and it shows up in Home on its own."
                 } else {
+                    (if (getSharedPreferences("agent", MODE_PRIVATE).getBoolean("pairingLost", false)) "The saved pairing was damaged. Remove the old door in the Home app first. " else "") +
                     "In the Home app: + > Add Accessory > More options > ${Agent.ACCESSORY_NAME} > Add Anyway, then enter the code above."
                 },
             ),

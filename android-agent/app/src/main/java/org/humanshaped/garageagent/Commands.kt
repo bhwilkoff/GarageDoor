@@ -27,9 +27,12 @@ data class Screen(val cards: List<Card>, val homeTab: Box?, val texts: List<Stri
     fun card(name: String?): Card? = if (name == null) cards.singleOrNull() else cards.singleOrNull { it.name == name }
 }
 
+fun duplicateNames(cards: List<Card>): Set<String> =
+    cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
+
 /** Why the agent will not press anything on a screen with these cards, in plain words. */
 fun problemWith(cards: List<Card>): String? {
-    val dupes = cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
+    val dupes = duplicateNames(cards)
     return when {
         dupes.isNotEmpty() -> "myQ shows more than one door named \"${dupes.first()}\". Give each door its own name in myQ, and Garage Agent will tell them apart."
         cards.size > 1 && cards.any { it.name == null } -> "myQ shows ${cards.size} doors, but Garage Agent could not read all of their names, so it will not press anything."
