@@ -2,6 +2,7 @@ package org.humanshaped.garageagent
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -142,7 +143,7 @@ class MainActivity : Activity() {
         })
         col.addView(tools)
         col.addView(text(14f, secondary = true).apply {
-            text = "Stuck? Share report writes a plain-text summary of everything above (no passwords, no setup code). Paste it into a new issue on the Garage Door page on GitHub, and tell me what happened."
+            text = "Stuck? Share report writes a plain-text summary of everything above (without passwords, the setup code, door names, or addresses), and shows it to you first. Paste it into a new issue on the Garage Door page on GitHub, and tell me what happened."
         })
         logView = text(11f).apply { typeface = Typeface.MONOSPACE; visibility = View.GONE }
         col.addView(Button(this).apply {
@@ -356,12 +357,13 @@ class MainActivity : Activity() {
         val list = checks()
         val todo = list.count { !it.ok }
         val real = Agent.realDoors()
-        val phases = real.map { it.snapshot.phase }.distinct()
+        val now = System.currentTimeMillis()
+        val words = real.map { stateWords(it.snapshot, now, ::ago) }
         door.text = when {
             s.seenAt == 0L -> if (todo > 0) "Let's set up your garage door" else "Waiting for the first reading"
-            real.size == 1 -> "Door ${phaseLabel(s.phase)}"
-            phases.size == 1 -> (if (real.size == 2) "Both doors " else "All ${real.size} doors ") + phaseLabel(phases.first())
-            else -> real.joinToString(" · ") { "${it.label} ${phaseLabel(it.snapshot.phase)}" }
+            real.size == 1 -> words.first().let { if (it.startsWith("last seen")) it.replaceFirstChar { c -> c.uppercase() } else "Door $it" }
+            words.distinct().size == 1 && !words.first().startsWith("last seen") -> (if (real.size == 2) "Both doors " else "All ${real.size} doors ") + words.first()
+            else -> real.zip(words).joinToString(" · ") { (d, w) -> "${d.label} $w" }
         } + if (todo > 0 && s.seenAt != 0L) " · $todo to fix" else ""
         val first = list.firstOrNull { !it.ok }
         next.text = when {
@@ -401,12 +403,28 @@ class MainActivity : Activity() {
             appendLine("Recent log:")
             Agent.recentLog(80).forEach { appendLine(it) }
             appendLine()
-            appendLine("myQ screen outline (structure only, for adapting to myQ changes):")
+            appendLine("myQ screen outline (layout and door states; other text removed):")
             append(Agent.driver?.outline() ?: "(the agent cannot see myQ right now)")
-        }.replace(id.setupCode, "xxx-xx-xxx")
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "Garage Agent report")
-            .putExtra(Intent.EXTRA_TEXT, report)
-        startActivity(Intent.createChooser(send, "Share report"))
+        }
+        val names = Agent.realDoors().flatMap { listOfNotNull(it.myqName, Agent.doorLabel(it.slot)) }
+        preview(Redact.report(report, names, id.setupCode))
+    }
+
+    /** Shows exactly what will be shared, before anything leaves the phone. */
+    private fun preview(report: String) {
+        val view = ScrollView(this).apply {
+            addView(text(11f).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true); setPadding(pad, pad, pad, pad); this.text = report })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Share this report?")
+            .setView(view)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Share") { _, _ ->
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "Garage Agent report")
+                    .putExtra(Intent.EXTRA_TEXT, report)
+                startActivity(Intent.createChooser(send, "Share report"))
+            }
+            .show()
     }
 }

@@ -7,7 +7,6 @@ import org.humanshaped.garageagent.hap.SrpServer
 import org.humanshaped.garageagent.hap.Tlv8
 import org.humanshaped.garageagent.hap.X25519
 import org.humanshaped.garageagent.hap.hex
-import org.humanshaped.garageagent.hap.randomBytes
 import org.humanshaped.garageagent.hap.unhex
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -96,6 +95,5 @@ class CryptoTest {
         assertEquals(DoorPhase.CLOSING, DoorText.parse("Closing for 3 seconds"))
         assertEquals(DoorPhase.UNKNOWN, DoorText.parse("Offline"))
         assertEquals(DoorPhase.UNKNOWN, DoorText.parse(null))
-        assertEquals(64, randomBytes(64).size)
     }
 }

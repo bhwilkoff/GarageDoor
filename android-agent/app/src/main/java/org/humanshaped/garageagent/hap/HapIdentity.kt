@@ -107,9 +107,10 @@ class HapIdentity private constructor(
             val file = File(context.filesDir, fileName)
             var unreadable = false
             try {
-                Vault.read(file)?.let { return parse(file, it) }
-            } catch (e: Exception) {
+                Vault.load(file) { parse(file, it) }?.let { return it }
+            } catch (e: Vault.Damaged) {
                 // Crashing here would repeat on every start. Keep the damaged files aside and start over.
+                // Any other failure is the Keystore not answering: the pairing is intact, so let the next start try.
                 Vault.setAside(file)
                 unreadable = true
             }
@@ -159,6 +160,35 @@ object Vault {
             FileOutputStream(tmp).use { it.write(sealed); it.fd.sync() }
             if (!tmp.renameTo(target)) throw IOException("could not save ${target.name}")
         }
+    }
+
+    /** The saved file itself is beyond reading, although the Keystore works. */
+    class Damaged(cause: Exception) : Exception(cause)
+
+    /**
+     * Reads and parses a saved file; null when there is none. The Keystore can fail for a moment, so
+     * a failure is tried again, and [Damaged] is thrown only once the key has proven that it works.
+     */
+    fun <T : Any> load(file: File, pauseMs: Long = 500, keyOf: () -> SecretKey = { key() }, parse: (ByteArray) -> T): T? {
+        if (!exists(file)) return null
+        var failure: Exception? = null
+        repeat(3) { attempt ->
+            if (attempt > 0) Thread.sleep(pauseMs)
+            try {
+                return parse(read(file, keyOf())!!)
+            } catch (e: Exception) {
+                failure = e
+            }
+        }
+        prove(keyOf())
+        throw Damaged(failure!!)
+    }
+
+    /** Seals and opens one byte; throws when the key cannot do it. */
+    private fun prove(key: SecretKey) {
+        val seal = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+        val sealed = seal.doFinal(byteArrayOf(1))
+        Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, seal.iv)) }.doFinal(sealed)
     }
 
     /** Renames a file that cannot be read, and its copy, out of the way without deleting them. */
