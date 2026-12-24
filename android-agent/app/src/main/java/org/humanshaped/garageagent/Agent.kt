@@ -32,7 +32,6 @@ object Agent : GarageBackend {
     const val HAP_PORT = 51827
     const val TEST_SLOT = 9
     private const val MAX_SLOT = 8
-    private const val STALE_MS = 30 * 60_000L
     private const val REFRESH_EVERY_MS = 60_000L
     private const val COMMAND_ACCEPT_WAIT_S = 10L
     const val TEST_DOOR_NAME = "Test Door"
@@ -62,9 +61,7 @@ object Agent : GarageBackend {
     /** Something about myQ's screen that stops the agent from acting, in plain words. */
     @Volatile var screenProblem: String? = null
         private set
-    /** While a command runs, the target is what was asked for, not what myQ's lagging text implies. */
-    @Volatile var commandActive: Int? = null
-    @Volatile var inFlight: DoorPhase? = null
+    val commands = CommandBoard()
     @Volatile var started = false
         private set
 
@@ -80,7 +77,7 @@ object Agent : GarageBackend {
 
     fun log(msg: String) {
         Log.i("GarageAgent", msg)
-        val line = "${timeFmt.format(Date())} $msg"
+        val line = "${timeFmt.format(Date())} ${Redact.oneLine(msg)}"
         synchronized(logLines) {
             logLines.addLast(line)
             while (logLines.size > 200) logLines.removeFirst()
@@ -140,6 +137,25 @@ object Agent : GarageBackend {
         onDoorsChanged()
     }
 
+    /** A door that vanished just as a new one appeared, which is what a rename in myQ looks like. */
+    fun renameOffer(): Pair<Door, Door>? = realDoors().firstNotNullOfOrNull { new ->
+        val old = doors[prefs().getInt("renameFrom.${new.slot}", -1)]
+        if (old != null && old.missingSince > 0 && new.missingSince == 0L) old to new else null
+    }
+
+    /** The owner says it is the same door: the old Home tile takes the new name, and the new one goes. */
+    fun acceptRename() {
+        val (old, new) = renameOffer() ?: return
+        doors.remove(new.slot)
+        old.myqName = new.myqName
+        old.missingSince = 0L
+        prefs().edit().remove("renameFrom.${new.slot}").remove("label.${new.slot}").apply()
+        saveDoors()
+        log("\"${old.myqName}\" keeps its place in Apple Home under its new name")
+        onDoorsChanged()
+        requestRefresh("renamed door")
+    }
+
     // ---- The pretend door, for seeing two doors in Home without a second door ----
 
     private fun addTestDoor() {
@@ -174,6 +190,10 @@ object Agent : GarageBackend {
         appContext = context.applicationContext
         logFile = File(appContext.filesDir, "agent.log")
         identity = HapIdentity.load(appContext)
+        if (identity.replacedUnreadable) {
+            prefs().edit().putBoolean("pairingLost", true).apply()
+            log("The saved Apple Home pairing could not be read; starting over. Remove the old door in Home and add it again.")
+        }
         AdbSelf.importProvisionedKey(appContext)
         loadDoors()
         val version = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName ?: "1.0"
@@ -195,25 +215,48 @@ object Agent : GarageBackend {
         log("Agent started (paired=${identity.isPaired}, setup code ${identity.setupCode})")
     }
 
-    private val serving = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var serving = false
+    private var serveFailures = 0
+    private var nextServeAt = 0L
 
+    /** Opens the accessory to Apple Home. A failure is retried with a growing pause, up to 30 minutes. */
+    @Synchronized
     private fun startServing(why: String) {
-        if (!serving.compareAndSet(false, true)) return
+        if (serving || System.currentTimeMillis() < nextServeAt) return
         val srv = server ?: return
-        srv.start()
-        bonjour = Bonjour(appContext, ::log).also { it.advertise(ACCESSORY_NAME, HAP_PORT, identity) }
-        log("Apple Home can connect now ($why)")
+        try {
+            srv.start()
+            // Reused after a pairing reset: a second one would leave the first advertising beside it.
+            val b = bonjour ?: Bonjour(appContext, ::log).also { bonjour = it }
+            b.advertise(ACCESSORY_NAME, HAP_PORT, identity)
+            serving = true
+            serveFailures = 0
+            log("Apple Home can connect now ($why)")
+        } catch (e: Exception) {
+            srv.stop()
+            val pause = minOf(30 * 60_000L, 15_000L shl minOf(serveFailures++, 7))
+            nextServeAt = System.currentTimeMillis() + pause
+            log("Apple Home cannot connect yet (${e.javaClass.simpleName} ${e.message}); trying again in ${pause / 1000}s")
+        }
     }
 
     @Volatile private var lastDrop = 0L
 
     private fun onPairingChanged() {
+        if (identity.isPaired) prefs().edit().remove("pairingLost").apply()
         bonjour?.advertise(ACCESSORY_NAME, HAP_PORT, identity)
     }
 
     fun resetPairing() {
         identity.clearPairings()
-        server?.let { s -> s.stop(); s.start() }
+        // Before the first start there is nothing to restart, and binding early would block that start.
+        synchronized(this) {
+            if (serving) {
+                server?.stop()
+                serving = false
+                startServing("pairing reset")
+            }
+        }
         onPairingChanged()
         log("Apple Home pairing reset")
     }
@@ -276,9 +319,17 @@ object Agent : GarageBackend {
         scheduler.execute { runCatching { periodicCheck() } }
     }
 
+    private var serviceGoneSince = 0L
+
     private fun periodicCheck() {
         healAccessibility()
         healDisplayHost()
+        val now = System.currentTimeMillis()
+        serviceGoneSince = if (driver != null) 0L else if (serviceGoneSince == 0L) now else serviceGoneSince
+        // With no way to check the door, an old "closed" must not keep being served to Home.
+        // A command still reads the door on the real screen, and that reading stands for the same while.
+        blindFault(now, serviceGoneSince, hostMissingSince, lastReadAt)?.let { reportFault(it) }
+        if (serveFailures > 0) startServing("retry")
         doors[TEST_SLOT]?.let { it.snapshot = it.snapshot.copy(seenAt = System.currentTimeMillis()) }
         if (driver == null) return
         if (System.currentTimeMillis() - lastReadAt > REFRESH_EVERY_MS) requestRefresh("scheduled")
@@ -304,67 +355,56 @@ object Agent : GarageBackend {
     }
 
     /** One reading of myQ's screen: every door card it showed. */
-    fun reportCards(cards: List<MyqDriver.Card>) {
+    fun reportCards(cards: List<Card>) {
         val now = System.currentTimeMillis()
         lastReadAt = now
-        val dupes = cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
-        screenProblem = when {
-            dupes.isNotEmpty() -> "myQ shows more than one door named \"${dupes.first()}\". Give each door its own name in myQ, and Garage Agent will tell them apart."
-            cards.size > 1 && cards.any { it.name == null } -> "myQ shows ${cards.size} doors, but Garage Agent could not read all of their names, so it will not press anything."
-            else -> null
+        screenProblem = problemWith(cards)
+        val dupes = duplicateNames(cards)
+        val known = realDoors()
+        val plan = matchDoors(known.associate { it.slot to it.myqName }, cards, prefs().getInt("nextSlot", 1), MAX_SLOT)
+        plan.ignored.forEach { log("myQ shows more doors than Garage Agent supports; ignoring \"$it\"") }
+        for ((slot, name) in plan.created) {
+            doors[slot] = Door(slot, name)
+            log("myQ shows a new door, \"$name\"; adding it to Apple Home")
         }
-        var changed = false
+        prefs().edit().putInt("nextSlot", plan.nextSlot).apply()
+        plan.renameOffer?.let { (old, new) -> prefs().edit().putInt("renameFrom.$new", old).apply() }
+        for ((slot, name) in plan.names) doors[slot]?.myqName = name
         val seen = mutableSetOf<Int>()
-        for ((i, card) in cards.withIndex()) {
-            if (card.name != null && card.name in dupes) continue
-            var door = realDoors().firstOrNull { it.myqName != null && it.myqName == card.name }
-            if (door == null && cards.size == 1 && realDoors().size == 1) door = doors[0]
-            if (door == null && card.name != null) {
-                val first = doors[0]
-                if (first != null && first.myqName == null && i == 0) door = first
-            }
-            if (door == null && card.name != null) {
-                // Slots are never reused, so a new door can't inherit a removed door's name or room in Home.
-                val slot = maxOf(prefs().getInt("nextSlot", 1), (realDoors().maxOfOrNull { it.slot } ?: 0) + 1)
-                if (slot > MAX_SLOT) { log("myQ shows more doors than Garage Agent supports; ignoring \"${card.name}\""); continue }
-                prefs().edit().putInt("nextSlot", slot + 1).apply()
-                door = Door(slot, card.name).also { doors[slot] = it }
-                log("myQ shows a new door, \"${card.name}\"; adding it to Apple Home")
-                changed = true
-            }
-            if (door == null) continue
-            if (card.name != null && door.myqName != card.name) {
-                if (door.myqName == null) changed = true
-                door.myqName = card.name
-            }
-            seen.add(door.slot)
+        for ((slot, card) in plan.seen) {
+            val door = doors[slot] ?: continue
+            seen.add(slot)
             door.missingSince = 0L
             val phase = DoorText.parse(card.status)
             reportDoor(door, DoorSnapshot(phase, card.status, now, if (phase == DoorPhase.UNKNOWN) "Unrecognized myQ status" else null))
         }
+        // Both doors on screen at once are two doors, so the rename question is settled for good.
+        seen.filter { prefs().getInt("renameFrom.$it", -1) in seen }.forEach { prefs().edit().remove("renameFrom.$it").apply() }
         for (d in realDoors()) {
             if (d.slot in seen) continue
             if (d.missingSince == 0L) d.missingSince = now
             val why = if (d.myqName != null && d.myqName in dupes) "Two doors share this name in myQ" else "myQ does not show this door right now"
             reportDoor(d, DoorSnapshot(DoorPhase.UNKNOWN, null, d.snapshot.seenAt, why))
         }
-        if (changed) { saveDoors(); onDoorsChanged() }
+        if (plan.created.isNotEmpty() || plan.names.isNotEmpty()) { saveDoors(); onDoorsChanged() }
         startServing("first door reading")
     }
 
     private fun reportDoor(d: Door, s: DoorSnapshot) {
         val old = d.snapshot
-        val merged = if (s.fault != null && s.phase == DoorPhase.UNKNOWN) s.copy(rawText = old.rawText) else s
+        val merged = keepLastKnown(old, s)
         d.snapshot = merged
-        val name = if (realDoors().size > 1 || d.isTest) " ${d.label}" else ""
+        val name = if (realDoors().size > 1 || d.isTest) " \"${d.label}\"" else "" // quoted, so Share report can mask a name it no longer knows
         if (merged.phase != old.phase || merged.fault != old.fault) {
             log("Door$name: ${merged.phase}${merged.rawText?.let { " (\"$it\")" } ?: ""}${merged.fault?.let { " fault: $it" } ?: ""}")
         }
-        val newTarget = if (commandActive == d.slot) d.target else when (merged.phase) {
+        val newTarget = if (commands.holds(d.slot) != null) d.target else when (merged.phase) {
             DoorPhase.OPEN, DoorPhase.OPENING -> 0
             DoorPhase.CLOSED, DoorPhase.CLOSING -> 1
             else -> d.target
         }
+        // Closed is closed however it got there, so an old obstruction warning no longer applies.
+        if (merged.fault == null && merged.phase == DoorPhase.CLOSED) setObstruction(d.slot, false)
         val srv = server ?: return
         if (newTarget != null && newTarget != d.target) {
             d.target = newTarget
@@ -386,11 +426,16 @@ object Agent : GarageBackend {
         val d = doors[slot] ?: return
         if (d.obstruction == on) return
         d.obstruction = on
-        log("Obstruction${if (realDoors().size > 1) " ${d.label}" else ""}: $on")
+        log("Obstruction${if (realDoors().size > 1) " \"${d.label}\"" else ""}: $on")
         server?.notifyChanged(Iid.door(slot, Iid.OBSTRUCTION), on)
     }
 
-    fun setTarget(slot: Int, t: Int) { doors[slot]?.target = t }
+    fun setTarget(slot: Int, t: Int) {
+        val d = doors[slot] ?: return
+        if (d.target == t) return
+        d.target = t
+        server?.notifyChanged(Iid.door(slot, Iid.TARGET_DOOR), t)
+    }
 
     // ---- GarageBackend ----
 
@@ -408,7 +453,7 @@ object Agent : GarageBackend {
 
     override fun setDoorLabel(slot: Int, label: String) {
         prefs().edit().putString("label.$slot", label).apply()
-        log("Apple Home renamed ${doors[slot]?.label ?: "a door"} to \"$label\"")
+        log("Apple Home renamed \"${doors[slot]?.label ?: "a door"}\" to \"$label\"")
     }
 
     override fun currentDoorState(slot: Int): Int? {
@@ -439,22 +484,17 @@ object Agent : GarageBackend {
         }
         screenProblem?.let { log("Command refused: $it"); return HapStatus.COMMUNICATION_FAILURE }
         val desired = if (target == 0) DoorPhase.OPEN else DoorPhase.CLOSED
-        synchronized(this) {
-            if (commandActive == slot && inFlight == desired) {
-                log("Repeat $desired while one is running; acknowledged")
-                return HapStatus.SUCCESS
-            }
-            inFlight = desired
-        }
+        val (cmd, new) = commands.submit(slot, desired)
         val name = d.myqName.takeIf { realDoors().size > 1 }
+        if (new) drv.execute(cmd, name) else log("Repeat $desired while one is running")
         val accepted = try {
-            drv.command(slot, name, desired).get(COMMAND_ACCEPT_WAIT_S, TimeUnit.SECONDS)
+            cmd.answer.get(COMMAND_ACCEPT_WAIT_S, TimeUnit.SECONDS)
         } catch (e: Exception) {
             log("Command $desired not accepted in time: ${e.javaClass.simpleName}")
-            false
+            cmd.abandon()
         }
         if (!accepted) return HapStatus.COMMUNICATION_FAILURE
-        d.target = target
+        setTarget(slot, target)
         return HapStatus.SUCCESS
     }
 

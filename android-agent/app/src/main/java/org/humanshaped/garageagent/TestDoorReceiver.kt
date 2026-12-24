@@ -17,10 +17,20 @@ import android.content.Intent
 class TestDoorReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Agent.start(context)
-        when (intent.getStringExtra("door")) {
-            "open" -> { Agent.log("adb asked to OPEN"); Agent.setTargetDoorState(0, 0) }
-            "close" -> { Agent.log("adb asked to CLOSE"); Agent.setTargetDoorState(0, 1) }
-            else -> Agent.setTestDoor(intent.getBooleanExtra("on", true))
+        val target = when (intent.getStringExtra("door")) {
+            "open" -> 0
+            "close" -> 1
+            else -> return Agent.setTestDoor(intent.getBooleanExtra("on", true))
         }
+        // The command waits for myQ to answer, so it must not sit on the main thread.
+        val pending = goAsync()
+        Thread {
+            try {
+                Agent.log("adb asked to ${if (target == 0) "OPEN" else "CLOSE"}")
+                Agent.setTargetDoorState(0, target)
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 }

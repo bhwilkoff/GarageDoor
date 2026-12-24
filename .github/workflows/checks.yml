@@ -1,0 +1,51 @@
+name: Checks
+
+# Every pull request builds the Android app and runs its tests and the
+# repository's own checks, so a Kotlin mistake can't merge green. Nothing here
+# touches a phone or a door.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: android-agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - name: Build the app and its device tests, and run the unit tests
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest
+
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: python tools/test_agent_files.py
+      - run: python tools/test_agent_rules.py
+      - run: python tools/test_ios_floor.py
+      - run: python tools/test_us_english.py
+      - run: python tools/test_version_contract.py
+      - run: node tools/test_design_tokens.mjs

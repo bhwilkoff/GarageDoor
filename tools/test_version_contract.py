@@ -13,8 +13,7 @@ This guards the construction — someone typing a literal back in is exactly how
 it happened the first time. (versionCode stays a literal: Play owns its
 monotonic sequence, and play-release.yml bumps it.)
 
-Run: python3 tools/test_version_contract.py   (exit 0 = pass; a repo with no
-android/ module passes with a note)
+Run: python3 tools/test_version_contract.py   (exit 0 = pass)
 """
 import re
 import sys
@@ -35,10 +34,10 @@ m = re.search(r"^MARKETING_VERSION\s*=\s*(\S+)", xc, re.M)
 check(m is not None, "AppVersion.xcconfig declares MARKETING_VERSION")
 marketing = m.group(1) if m else ""
 
-gradle_file = ROOT / "android/app/build.gradle.kts"
+gradle_file = ROOT / "android-agent/app/build.gradle.kts"
+check(gradle_file.exists(), "the Android module is at android-agent/app")
 if not gradle_file.exists():
-    print("  SKIP  no android/app/build.gradle.kts — this app has no Android module")
-    sys.exit(1 if fails else 0)
+    sys.exit(1)
 gradle = gradle_file.read_text()
 
 check(re.search(r"^\s*versionName\s*=\s*marketingVersion\b", gradle, re.M) is not None,
@@ -54,8 +53,12 @@ check(re.search(r'rootProject\.file\("\.\./AppVersion\.xcconfig"\)', gradle) is 
 
 # The read must FAIL rather than fall back: a default would restore the drift
 # silently, which is the failure mode this whole file exists for.
-check("error(" in gradle and "MARKETING_VERSION not found" in gradle,
-      "a missing MARKETING_VERSION fails the build rather than defaulting")
+check('error("$name not found in AppVersion.xcconfig")' in gradle,
+      "a missing version setting fails the build rather than defaulting")
+
+# Android refuses an update whose versionCode did not go up, so it is the shared build number.
+check(re.search(r'^\s*versionCode\s*=\s*versionSetting\("CURRENT_PROJECT_VERSION"\)', gradle, re.M) is not None,
+      "Android takes versionCode from CURRENT_PROJECT_VERSION, not a literal")
 
 print(f"\nmarketing version = {marketing}")
 print(f"{len(fails)} failed" if fails else "all passed")

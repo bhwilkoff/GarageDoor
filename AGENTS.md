@@ -46,20 +46,19 @@ daily use, and that use drives the next round).
 widget, a Shortcut, or Siri) opens or closes the garage door, and the
 door's current state is visible before and after.
 
-**Platforms**: the iPhone is the target. Lock-screen and Control Center
-controls exist only in native iOS (WidgetKit `ControlWidget`, iOS 18+,
-backed by App Intents), so the iOS app is expected to be where the real
-work lands. The web shell stays for a status page or a Shortcut-callable
-endpoint if the chosen route needs one. The owner decides the platform
-set once the route is chosen; record it in DECISIONS.md.
+**Platforms**: the door is opened from the iPhone through Apple's own
+Home app, so there is no app of ours on the iPhone. What we build and ship
+is `android-agent/` (Kotlin, released on GitHub). The `apple/` and web
+folders are the template's unused shells.
 
 **The hard constraint**: myQ has no public API, and Chamberlain has
 blocked unofficial clients before (late 2023). Any route that leans on
-myQ's cloud is presumed revocable (Decision 002). The route decision is
-the first open question in SCRATCHPAD.md.
+myQ's cloud is presumed revocable (Decision 002).
 
 ## Where each platform's rules live
 
+- `android-agent/README.md`: how the agent works, builds, and is tested.
+  A command's tap rules are Decision 013, in `Commands.kt`.
 - `docs/platforms/apple.md`: any Swift work; `project.yml` and XcodeGen.
 - `docs/platforms/web.md`: any web work.
 - `docs/platforms/design-system.md`: changing the look on either platform.
@@ -104,6 +103,6 @@ for this app's layers, and the design tokens in full.
 ## Current state
 
 `SCRATCHPAD.md`: active milestone and open questions. `DECISIONS.md`:
-architecture decisions. `PARITY.md`: what exists on web and iOS. This file
+architecture decisions. `PARITY.md`: what exists, and where. This file
 stays under 8,000 bytes and repeats nothing from `docs/AGENT-RULES.md`
 (`tools/test_agent_rules.py`).

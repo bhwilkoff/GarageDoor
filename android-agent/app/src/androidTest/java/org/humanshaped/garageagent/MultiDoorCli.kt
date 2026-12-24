@@ -36,6 +36,8 @@ object MultiDoorCli {
         var failures = 0
         fun check(name: String, ok: Boolean) { println("${if (ok) "PASS" else "FAIL"} $name"); if (!ok) failures++ }
 
+        // app_process gives no main looper, and nothing replaces this call.
+        @Suppress("DEPRECATION")
         android.os.Looper.prepareMainLooper()
         // A bare app_process has no AndroidKeyStore provider; apps get it from ActivityThread.
         Class.forName("android.security.keystore2.AndroidKeyStoreProvider").getMethod("install").invoke(null)

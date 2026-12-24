@@ -60,7 +60,7 @@ object AdbSelf {
 
     private fun vaultFile() = File(ctx.filesDir, "adb-key.bin")
 
-    fun hasKey(): Boolean = ::ctx.isInitialized && vaultFile().exists()
+    fun hasKey(): Boolean = ::ctx.isInitialized && Vault.exists(vaultFile())
 
     /**
      * Seals a key and certificate pushed by setup.sh into the Keystore-encrypted
@@ -90,20 +90,28 @@ object AdbSelf {
         Vault.write(vaultFile(), blob)
     }
 
-    /** The agent's adb key, created on first use. */
+    /** The agent's adb key, created on first use. A damaged one is replaced, which means pairing again. */
     @Synchronized
     fun keyPair(): Pair<PrivateKey, X509Certificate> {
-        if (!hasKey()) {
-            val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-            seal(kp.private.encoded, selfSignedCert(kp.private, kp.public.encoded))
-            Agent.log("Created the agent's own adb key")
+        try {
+            loadKey()?.let { return it }
+        } catch (e: Vault.Damaged) {
+            Agent.log("The agent's adb key cannot be read (${e.cause?.javaClass?.simpleName}); making a new one. Pair the agent again.")
+            Vault.setAside(vaultFile())
         }
-        val blob = ByteBuffer.wrap(Vault.read(vaultFile())!!)
+        val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        seal(kp.private.encoded, selfSignedCert(kp.private, kp.public.encoded))
+        Agent.log("Created the agent's own adb key")
+        return loadKey()!!
+    }
+
+    private fun loadKey(): Pair<PrivateKey, X509Certificate>? = Vault.load(vaultFile()) { bytes ->
+        val blob = ByteBuffer.wrap(bytes)
         val pk8 = ByteArray(blob.int).also { blob.get(it) }
         val crt = ByteArray(blob.remaining()).also { blob.get(it) }
         val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pk8))
         val cert = CertificateFactory.getInstance("X.509").generateCertificate(crt.inputStream()) as X509Certificate
-        return key to cert
+        key to cert
     }
 
     // ---- a minimal self-signed X.509 certificate (adb only checks the public key) ----
@@ -220,8 +228,18 @@ object AdbSelf {
         return Msg(cmd, a0, a1, data)
     }
 
-    /** Runs one shell command as the shell user; returns its output, or null on failure. */
-    fun shell(context: Context, command: String): String? {
+    /** Runs one shell command as the shell user; returns its output, or null on failure. Never throws. */
+    fun shell(context: Context, command: String): String? = try {
+        exchange(context, command)
+    } catch (e: Exception) {
+        lastShellOk = false
+        // TLS 1.3 reports a rejected key on the first read, not during the handshake.
+        if (e is javax.net.ssl.SSLException) Agent.log("adb: this phone does not accept the agent's key (not paired, or the pairing was removed)")
+        else Agent.log("adb: ${e.javaClass.simpleName} ${e.message}")
+        null
+    }
+
+    private fun exchange(context: Context, command: String): String? {
         init(context)
         importProvisionedKey(ctx)
         if (!hasKey()) { Agent.log("The agent is not paired with wireless debugging yet"); return null }
