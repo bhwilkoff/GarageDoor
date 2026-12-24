@@ -85,6 +85,9 @@ class HapServer(
         /** HomeKit's requests are a few hundred bytes; anything large is not Home. */
         const val MAX_BODY = 64 * 1024
         const val MAX_UNVERIFIED = 8
+
+        /** Text from the network, cut short and kept to one line of printable ASCII. */
+        fun plain(s: String, max: Int): String = s.take(max).map { if (it in ' '..'~') it else '?' }.joinToString("")
     }
 
     private val connections = CopyOnWriteArrayList<Connection>()
@@ -351,7 +354,9 @@ class HapServer(
             val path = req.target.substringBefore("?")
             if (path != "/pair-verify" && path != "/pair-setup") {
                 val body = if (req.body.isNotEmpty() && req.headers["content-type"]?.contains("json") == true) " ${String(req.body).take(200)}" else ""
-                log("HAP ${controllerId?.take(8) ?: peer} ${req.method} ${req.target}$body")
+                // Until a connection is verified, log only the request line, cut short.
+                if (isVerified) log("HAP ${controllerId?.take(8) ?: peer} ${req.method} ${req.target}$body")
+                else log("HAP $peer ${plain(req.method, 8)} ${plain(req.target, 80)}")
             }
             when {
                 req.method == "POST" && path == "/pair-setup" -> pairSetup(Tlv8.decode(req.body))
@@ -456,7 +461,7 @@ class HapServer(
                     val sig = sub[Tlv8.SIGNATURE] ?: return setupError(4, Tlv8.ERR_AUTHENTICATION)
                     val pairing = identity.find(ctrlId)
                     if (pairing == null) {
-                        log("Pair verify: unknown controller $ctrlId")
+                        log("Pair verify: unknown controller ${plain(ctrlId, 40)}")
                         return setupError(4, Tlv8.ERR_AUTHENTICATION)
                     }
                     val info = controllerVerifyPub!! + ctrlId.toByteArray() + verifyPub!!
