@@ -35,9 +35,11 @@ Names only: `tools/secrets.sh list`. Values are never printed.
 1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
    `AppVersion.xcconfig`. The build number is Android's `versionCode`, so
    it must go up every release, or Android refuses the update.
-2. Write `release-notes/<version>.md`: what changed, in plain words, and
-   how to install. The release page shows it, and the workflow stops if
-   it is missing.
+2. Write `release-notes/<version>.md`. The first line links to that
+   version's `garage-agent.apk` and to the setup steps for someone new
+   (copy the last one and change the version); then what changed, in
+   plain words. The release page shows it, and the workflow stops if it
+   is missing or the first line lacks the link.
 3. Optional: `./release.sh` builds the same signed APK locally into
    `build/release/` to try on a phone first.
 4. Commit, then tag and push:
@@ -48,8 +50,9 @@ Names only: `tools/secrets.sh list`. Values are never printed.
 
    The tag must be `v` plus `MARKETING_VERSION`, or the workflow stops.
 5. The workflow builds, refuses to publish anything not signed with the
-   release key, and creates the release with the APK (also as `garage-agent.apk`, which
-   is what the download link and QR code point to) and its SHA-256.
+   release key, and creates the release with one file, `garage-agent.apk`
+   (what the download link and QR code point to), with its SHA-256 at the
+   end of the notes.
 
 Running the workflow by hand (Actions > Android release > Run workflow)
 builds and checks the APK and attaches it to the run, without publishing.
