@@ -6,6 +6,9 @@ cd "$(dirname "$0")"
 PKG=org.humanshaped.garageagent
 
 ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+# A fresh emulator's launcher can stop responding, and its dialog takes the focus and the pictures.
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w -e class "$PKG.ScreenTest" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee screen-tests.txt

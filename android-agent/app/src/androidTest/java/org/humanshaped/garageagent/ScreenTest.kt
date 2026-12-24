@@ -166,10 +166,15 @@ class ScreenTest {
         instrumentation.waitForIdleSync()
         shot("after-get-help")
         s.answer(AlertDialog.BUTTON_POSITIVE)
-        Thread.sleep(1000)
-        val copied = s.read { it.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }
-        assertTrue("$copied", copied.orEmpty().startsWith("Garage Agent report"))
         assertEquals(Intent.ACTION_VIEW, seen.single().action)
+        // Android hands the clipboard only to the app in focus, which returns a moment after the dialog closes.
+        var copied: String? = null
+        for (i in 1..50) {
+            copied = s.read { it.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }
+            if (copied != null) break
+            Thread.sleep(200)
+        }
+        assertTrue("$copied", copied.orEmpty().startsWith("Garage Agent report"))
         assertEquals(MainActivity.ISSUE_URL, seen.single().dataString)
     }
 }
