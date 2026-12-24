@@ -55,7 +55,7 @@ object Popups {
     val safeNearDoor = listOf(
         "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later", "later", "skip", "cancel",
     )
-    private val doorWords = Regex("\\b(door|garage|gate|opener)s?\\b", RegexOption.IGNORE_CASE)
+    private val doorWords = Regex("\\b(doors?|garages?|gates?|openers?|open|opens|opened|opening|close|closes|closed|closing)\\b", RegexOption.IGNORE_CASE)
 
     fun label(text: String): String? = text.trim().trimEnd('.', '!').lowercase().ifEmpty { null }
 
@@ -63,10 +63,13 @@ object Popups {
      * The label to press among [labels] (the buttons on screen), or null when none is safe.
      * [texts] is everything the pop-up says; [doorNames] are the doors' names in myQ.
      */
-    @Suppress("UNUSED_PARAMETER")
     fun choose(labels: Collection<String>, texts: List<String>, doorNames: Collection<String>): String? {
-        val allowed = if (texts.any { doorWords.containsMatchIn(it) }) safeNearDoor else dismiss
-        return allowed.firstOrNull { it in labels }
+        // A button's own label is not the question: "Close" under a what's-new card is only the way out.
+        val said = texts.filter { label(it) !in dismiss }
+        val names = doorNames.map { it.trim() }.filter { it.isNotEmpty() }
+            .map { Regex("(?<!\\w)${Regex.escape(it)}(?!\\w)", RegexOption.IGNORE_CASE) }
+        val nearDoor = said.any { text -> doorWords.containsMatchIn(text) || names.any { it.containsMatchIn(text) } }
+        return (if (nearDoor) safeNearDoor else dismiss).firstOrNull { it in labels }
     }
 }
 

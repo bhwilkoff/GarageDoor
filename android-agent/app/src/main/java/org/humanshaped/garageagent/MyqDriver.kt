@@ -242,6 +242,9 @@ class MyqDriver(private val service: AgentService) {
     private fun closePopup(): Boolean {
         val id = hiddenDisplayId() ?: return false
         if (System.currentTimeMillis() - lastPopupClose < 1200L) return false
+        val doorNames = Agent.realDoors().mapNotNull { it.myqName }
+        // What the windows above say counts too: a button under a question about a door is not a way out.
+        val above = mutableListOf<String>()
         for (window in hiddenWindows(id)) {
             val root = window.root ?: continue
             val nodes = mutableListOf<AccessibilityNodeInfo>()
@@ -257,7 +260,9 @@ class MyqDriver(private val service: AgentService) {
             walk(root, 0)
             if (home && nodes.any { idOf(it) == STATUS_ID }) return false
             val buttons = nodes.filter { it.isVisibleToUser }
-            val want = Popups.choose(buttons.mapNotNull { label(it) }, texts, Agent.realDoors().mapNotNull { it.myqName }) ?: continue
+            val want = Popups.choose(buttons.mapNotNull { label(it) }, above + texts, doorNames)
+            above += texts
+            if (want == null) continue
             val target = buttons.first { label(it) == want }
             val title = texts.firstOrNull { label(target) != it.trim().lowercase() }?.take(60) ?: window.title?.toString() ?: root.packageName
             lastPopupClose = System.currentTimeMillis()

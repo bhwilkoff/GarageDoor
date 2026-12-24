@@ -297,7 +297,7 @@ from ever being answered yes.
 
 **How to apply**:
 - A new myQ pop-up whose dismiss button has another label: add the label
-  to `dismissLabels` (or `safeNearDoor` if it can never mean yes). The log
+  to `Popups.dismiss` (or `safeNearDoor` if it can never mean yes). The log
   line "Closing a pop-up over myQ" or "pressing Back" names what was shown.
 - Never retry a door tap unless a pop-up was closed and the door's status
   is unchanged; a second tap on a door already moving stops or reverses it.
@@ -398,3 +398,26 @@ first door's tile for good.
 **How to apply**: `HapRefusalTest`, `VaultTest`, and `DoorMatchTest`. A
 wrong guess about a rename would let an old automation move a different
 door, so that choice stays a tap.
+
+## 015: An unwatched door reads No Response in two minutes, and a pop-up about a door is never agreed to
+
+**Decided**: 2026-12-23, after a second audit. Extends Decisions 010 and
+013.
+
+**The rule**: when the accessibility service is gone, the last reading
+stands for two minutes and then every door reads No Response, the same as
+when the hidden display is gone. A pop-up is about a door when its text,
+other than a button's own label, names a door as myQ names it or says open
+or close in any form, as well as door, garage, gate, or opener. A window
+under such a pop-up is treated the same. There the agent presses only the
+plainly negative labels, and otherwise Back.
+
+**Why**: with the service off nothing reported a fault, so Home could be
+told "closed" from a reading up to 30 minutes old. The door-word rule
+missed a question that calls the door by its own name: "Bay 1 has been
+open for 10 minutes", with Close and Keep open, would have been answered
+with Close.
+
+**How to apply**: `PopupTest`, and `blindFault` in `ReportTest`. A pop-up
+the agent now leaves alone is closed by Back. Add its button to
+`Popups.safeNearDoor` only if it can never mean yes.
