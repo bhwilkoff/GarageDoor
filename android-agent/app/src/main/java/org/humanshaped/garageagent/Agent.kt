@@ -77,7 +77,7 @@ object Agent : GarageBackend {
 
     fun log(msg: String) {
         Log.i("GarageAgent", msg)
-        val line = "${timeFmt.format(Date())} $msg"
+        val line = "${timeFmt.format(Date())} ${Redact.oneLine(msg)}"
         synchronized(logLines) {
             logLines.addLast(line)
             while (logLines.size > 200) logLines.removeFirst()
@@ -300,9 +300,6 @@ object Agent : GarageBackend {
         val now = System.currentTimeMillis()
         if (d.hiddenDisplayId() != null) { hostMissingSince = 0L; hostFailures = 0; return }
         if (hostMissingSince == 0L) { hostMissingSince = now; return }
-        // With no way to check the door, an old "closed" must not keep being served to Home.
-        // A command still reads the door on the real screen, and that reading stands for the same while.
-        if (doorUnwatched(now, hostMissingSince, lastReadAt)) reportFault("The private myQ screen is down")
         if (now - hostMissingSince < 20_000L || now < nextHostAttempt) return
         log("Hidden display is missing; restarting it")
         if (AdbSelf.startDisplayHost(appContext)) {
@@ -322,9 +319,16 @@ object Agent : GarageBackend {
         scheduler.execute { runCatching { periodicCheck() } }
     }
 
+    private var serviceGoneSince = 0L
+
     private fun periodicCheck() {
         healAccessibility()
         healDisplayHost()
+        val now = System.currentTimeMillis()
+        serviceGoneSince = if (driver != null) 0L else if (serviceGoneSince == 0L) now else serviceGoneSince
+        // With no way to check the door, an old "closed" must not keep being served to Home.
+        // A command still reads the door on the real screen, and that reading stands for the same while.
+        blindFault(now, serviceGoneSince, hostMissingSince, lastReadAt)?.let { reportFault(it) }
         if (serveFailures > 0) startServing("retry")
         doors[TEST_SLOT]?.let { it.snapshot = it.snapshot.copy(seenAt = System.currentTimeMillis()) }
         if (driver == null) return
@@ -388,7 +392,7 @@ object Agent : GarageBackend {
 
     private fun reportDoor(d: Door, s: DoorSnapshot) {
         val old = d.snapshot
-        val merged = if (s.fault != null && s.phase == DoorPhase.UNKNOWN) s.copy(rawText = old.rawText) else s
+        val merged = keepLastKnown(old, s)
         d.snapshot = merged
         val name = if (realDoors().size > 1 || d.isTest) " \"${d.label}\"" else "" // quoted, so Share report can mask a name it no longer knows
         if (merged.phase != old.phase || merged.fault != old.fault) {

@@ -29,15 +29,33 @@ data class DoorSnapshot(
     val fault: String? = null,
 )
 
+/**
+ * A fault that could not read the door learns nothing about it: the last known words stay, with the
+ * time they were learned, so "last seen closed" never claims to be newer than it is.
+ */
+fun keepLastKnown(old: DoorSnapshot, new: DoorSnapshot): DoorSnapshot =
+    if (new.fault == null || new.phase != DoorPhase.UNKNOWN) new
+    else new.copy(rawText = old.rawText, seenAt = if (old.rawText == null) new.seenAt else old.seenAt)
+
 /** A reading older than this is no longer the door's state. */
 const val STALE_MS = 30 * 60_000L
 
-/** How long the last reading stands once the hidden display is gone. */
+/** How long the last reading stands once nothing can read the door (no hidden display, or no accessibility service). */
 const val DISPLAY_GRACE_MS = 2 * 60_000L
 
-/** Whether the hidden display has been down, with no reading by any other way, for too long to trust the last one. */
-fun doorUnwatched(now: Long, displayMissingSince: Long, lastReadAt: Long): Boolean =
-    now - maxOf(displayMissingSince, lastReadAt) > DISPLAY_GRACE_MS
+/** Whether the door has gone unread since [missingSince], with no reading by any other way, for too long to trust the last one. */
+fun doorUnwatched(now: Long, missingSince: Long, lastReadAt: Long): Boolean =
+    now - maxOf(missingSince, lastReadAt) > DISPLAY_GRACE_MS
+
+/**
+ * Why nothing is watching the door, once the last reading is too old to stand in for it; null while
+ * a reading stands. Each "since" is 0 while that part is working.
+ */
+fun blindFault(now: Long, serviceGoneSince: Long, displayMissingSince: Long, lastReadAt: Long): String? = when {
+    serviceGoneSince > 0 -> "Accessibility service is off".takeIf { doorUnwatched(now, serviceGoneSince, lastReadAt) }
+    displayMissingSince > 0 -> "The private myQ screen is down".takeIf { doorUnwatched(now, displayMissingSince, lastReadAt) }
+    else -> null
+}
 
 /** How to say what is known about a door: its state now, or when it was last seen and as what. */
 fun stateWords(s: DoorSnapshot, now: Long, ago: (Long) -> String): String {

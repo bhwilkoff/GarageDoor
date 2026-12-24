@@ -7,6 +7,11 @@ package org.humanshaped.garageagent
 object Redact {
     private val status = Regex("(open|opening|closed|closing|stopped)( (for|since) [a-z0-9: ]{1,30})?", RegexOption.IGNORE_CASE)
 
+    /** A log entry is one line: Share report masks line by line, so a second line would go through unmasked. */
+    fun oneLine(s: String): String = s.replace(lineBreaks, " ")
+
+    private val lineBreaks = Regex("[\\r\\n\\u2028\\u2029]+")
+
     /** One piece of text from myQ's screen. */
     fun screenText(s: String): String = if (s == "device state icon" || status.matches(s.trim())) s else "…"
 

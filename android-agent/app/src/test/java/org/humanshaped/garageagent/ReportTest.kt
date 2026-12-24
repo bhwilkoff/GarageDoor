@@ -2,6 +2,7 @@ package org.humanshaped.garageagent
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,6 +28,21 @@ class ReportTest {
         assertTrue("times stay", out.contains("12-23 09:00:06"))
     }
 
+    @Test fun aNotificationWithTwoLinesStaysMasked() {
+        val entry = Redact.oneLine("myQ notification: Garage / Opened\nby Sam Rivera")
+        val out = Redact.report("12-23 09:00:03 $entry", emptyList(), "314-15-926")
+        assertFalse(out, out.contains("Sam"))
+    }
+
+    @Test fun anUnreadableStatusDoesNotMakeAnOldReadingLookNew() {
+        val hour = 60 * 60_000L
+        val closed = DoorSnapshot(DoorPhase.CLOSED, "Closed", 10 * hour)
+        val odd = DoorSnapshot(DoorPhase.UNKNOWN, "Updating", 12 * hour, "Unrecognized myQ status")
+        val kept = keepLastKnown(closed, odd)
+        assertEquals("last seen closed, 120 min ago", stateWords(kept, 12 * hour) { "${(12 * hour - it) / 60_000} min ago" })
+        assertEquals("a good reading replaces it", closed, keepLastKnown(odd, closed))
+    }
+
     @Test fun aNameTheDoorNoLongerHasIsMaskedToo() {
         val out = Redact.report("Door \"Elm Street\": OPEN\nDoor \"Maple Street\": CLOSED", listOf("Maple Street"), "314-15-926")
         assertEquals("Door \"…\": OPEN\nDoor \"door A\": CLOSED", out)
@@ -37,6 +53,15 @@ class ReportTest {
         val later = down + DISPLAY_GRACE_MS + 1
         assertTrue("nothing has read the door since", doorUnwatched(later, down, down - 1))
         assertFalse("a command has just read it", doorUnwatched(later, down, later - 5_000))
+    }
+
+    @Test fun aLastReadingStopsStandingOnceNothingCanReadTheDoor() {
+        val gone = 1_000_000L
+        val later = gone + DISPLAY_GRACE_MS + 1
+        assertNull("the last reading stands for a moment", blindFault(gone + 60_000L, gone, 0L, gone - 1))
+        assertEquals("Accessibility service is off", blindFault(later, gone, 0L, gone - 1))
+        assertEquals("The private myQ screen is down", blindFault(later, 0L, gone, gone - 1))
+        assertNull("everything is working", blindFault(later, 0L, 0L, gone - 1))
     }
 
     @Test fun onlyStatusWordsAreKeptFromMyqsScreen() {

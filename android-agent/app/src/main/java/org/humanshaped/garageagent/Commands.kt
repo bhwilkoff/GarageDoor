@@ -40,6 +40,41 @@ fun problemWith(cards: List<Card>): String? {
     }
 }
 
+/** Which button may close something that covers myQ's home screen. */
+object Popups {
+    /**
+     * Buttons that close a pop-up without agreeing to anything, best first. A label must match
+     * whole, so "Yes, rate it now" or "No, send feedback" never match "no" or "rate".
+     */
+    val dismiss = listOf(
+        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later",
+        "later", "skip", "cancel", "close", "got it", "ok", "okay", "done", "continue", "wait",
+    )
+
+    /** Next to a door, only labels that can never mean "go ahead": no "ok" on a "Close the door?" question. */
+    val safeNearDoor = listOf(
+        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later", "later", "skip", "cancel",
+    )
+    /** Android's own button on its "app isn't responding" box: its "close" is not about a door. */
+    private val systemButtons = listOf("close app")
+    private val doorWords = Regex("\\b(doors?|garages?|gates?|openers?|open|opens|opened|opening|close|closes|closed|closing)\\b", RegexOption.IGNORE_CASE)
+
+    fun label(text: String): String? = text.trim().trimEnd('.', '!').lowercase().ifEmpty { null }
+
+    /**
+     * The label to press among [labels] (the buttons on screen), or null when none is safe.
+     * [texts] is everything the pop-up says; [doorNames] are the doors' names in myQ.
+     */
+    fun choose(labels: Collection<String>, texts: List<String>, doorNames: Collection<String>): String? {
+        // A button's own label is not the question: "Close" under a what's-new card is only the way out.
+        val said = texts.filter { label(it).let { l -> l !in dismiss && l !in systemButtons } }
+        val names = doorNames.map { it.trim() }.filter { it.isNotEmpty() }
+            .map { Regex("(?<!\\w)${Regex.escape(it)}(?!\\w)", RegexOption.IGNORE_CASE) }
+        val nearDoor = said.any { text -> doorWords.containsMatchIn(text) || names.any { it.containsMatchIn(text) } }
+        return (if (nearDoor) safeNearDoor else dismiss).firstOrNull { it in labels }
+    }
+}
+
 /**
  * One request to move a door. Home waits a short while for an answer; once it has been told
  * the request failed, or a newer request replaced it, this one never taps.
