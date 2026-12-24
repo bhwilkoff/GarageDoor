@@ -35,7 +35,8 @@ class HapRefusalTest {
 
     private val door = Door()
     private val identity = HapIdentity.inMemory("314-15-926")
-    private val server = HapServer(identity, door, "Door", "test", 0, {}) {}.also { it.start() }
+    private val logged = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val server = HapServer(identity, door, "Door", "test", 0, { logged.add(it) }) {}.also { it.start() }
     private val sockets = mutableListOf<Socket>()
 
     @After fun stop() {
@@ -140,6 +141,16 @@ class HapRefusalTest {
         assertTrue(c.request("GET /accessories").first.contains("470"))
         assertTrue(c.request("PUT /characteristics", open).first.contains("470"))
         assertEquals(emptyList<Int>(), door.commands)
+    }
+
+    @Test fun anUnverifiedRequestIsLoggedAsOneShortLine() {
+        val text = "text from the request body"
+        // The content type rides in on the request line, because this client writes only Content-Length.
+        Client().request("POST /x HTTP/1.1\r\nContent-Type: application/hap+json\r\nX-Pad: 1", "\n$text".toByteArray())
+        assertTrue("the request was logged", logged.any { it.contains("POST /x") })
+        assertTrue("without the body", logged.none { it.contains('\n') || it.contains("request body") })
+        Client().request("GET /" + "y".repeat(4000))
+        assertTrue("and cut short", logged.none { it.length > 200 })
     }
 
     @Test fun aHugeBodyIsRefusedBeforeItIsReadAndTheAgentKeepsServing() {
