@@ -319,7 +319,12 @@ data class Notice(val title: String, val text: String, val trouble: Boolean)
 /** What the notification may claim: it says the door's state only while the door can be read. */
 fun notificationText(i: Inputs, since: Long?, clock: (Long) -> String): Notice {
     val model = buildChecklist(i)
-    model.next?.let { return Notice("Garage Agent needs you", it.detail.substringBefore('\n'), true) }
+    model.next?.let { step ->
+        // The door step lists every reading, so say what is asked or which one failed, not the first line.
+        val lines = step.detail.lines()
+        val text = step.question ?: lines.firstOrNull { "problem:" in it } ?: lines.first()
+        return Notice("Garage Agent needs you", text, true)
+    }
     val real = i.doors.filter { !it.isTest }
     real.firstNotNullOfOrNull { d -> d.snapshot.fault?.takeIf { it != NOT_CHECKED } }
         ?.let { return Notice("Garage Agent cannot read the door", it, true) }

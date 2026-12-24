@@ -127,6 +127,15 @@ class ChecklistTest {
         assertEquals(Notice("Door closed", "Since 9:14 AM", false), notificationText(good, now) { "9:14 AM" })
     }
 
+    @Test fun theNotificationSaysWhichDoorNeedsAPerson() {
+        val closed = DoorSnapshot(DoorPhase.CLOSED, "Closed", now)
+        val back = DoorSnapshot(DoorPhase.UNKNOWN, null, now, "myQ does not show this door right now")
+        val two = good.copy(doors = listOf(DoorInput(0, "Front", closed), DoorInput(1, "Back", back)))
+        assertEquals("Back: problem: myQ does not show this door right now.", notificationText(two, now) { "9:14 AM" }.text)
+        val renamed = good.copy(rename = "Bay 1" to "Bay 2")
+        assertEquals("Is Bay 2 the old Bay 1?", notificationText(renamed, now) { "9:14 AM" }.text)
+    }
+
     @Test fun checkNowIsNotDroppedByARecentScheduledCheck() {
         val gate = CheckGate()
         assertTrue(gate.request(0L, asked = false))
