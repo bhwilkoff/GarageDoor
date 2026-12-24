@@ -19,6 +19,8 @@ tells your iPhone what the door actually did.
 
 No new hardware. No subscription. No computer. No typing commands.
 
+**[Download Garage Agent](https://github.com/bhwilkoff/GarageDoor/releases/latest/download/garage-agent.apk)** on your extra Android phone, then [set it up](#set-it-up).
+
 <p align="center">
   <img src="docs/images/garage-agent-app-top.png" width="300" alt="Garage Agent on the Android phone: the door is closed, everything is working, and each step of the checklist says Done">
   &nbsp;
