@@ -43,6 +43,11 @@
 - **Did**: three stacked pull requests (command safety and tests; server,
   files, adb, and renames; report, headline, and docs). Decisions 013 and
   014. CI now builds the app and runs its tests.
+  A fourth, from a review of those three: a pairing reset advertised the
+  accessory twice, and a Keystore hiccup could drop the Home pairing.
+  A fifth, from a second audit (Decision 015): with the accessibility
+  service off an old reading kept standing, and a pop-up naming the door
+  could be answered with Close.
 - **Left**: nothing run on the Pixel or the door. Before a 1.8 tag:
   install on the Pixel, run `connectedDebugAndroidTest` only if the Home
   pairing may be lost, and have the owner open and close from Home while

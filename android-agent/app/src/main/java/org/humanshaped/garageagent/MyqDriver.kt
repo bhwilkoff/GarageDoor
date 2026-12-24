@@ -229,23 +229,7 @@ class MyqDriver(private val service: AgentService) {
 
     // ---- Pop-ups ----
 
-    /**
-     * Buttons that close a pop-up without agreeing to anything, best first. A label must match
-     * whole, so "Yes, rate it now" or "No, send feedback" never match "no" or "rate".
-     */
-    private val dismissLabels = listOf(
-        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later",
-        "later", "skip", "cancel", "close", "got it", "ok", "okay", "done", "continue", "wait",
-    )
-
-    /** Next to a door, only labels that can never mean "go ahead": no "ok" on a "Close the door?" question. */
-    private val safeNearDoor = listOf(
-        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later", "later", "skip", "cancel",
-    )
-    private val doorWords = Regex("\\b(door|garage|gate|opener)s?\\b", RegexOption.IGNORE_CASE)
-
-    private fun label(n: AccessibilityNodeInfo): String? =
-        (n.text ?: n.contentDescription)?.toString()?.trim()?.trimEnd('.', '!')?.lowercase()?.ifEmpty { null }
+    private fun label(n: AccessibilityNodeInfo): String? = (n.text ?: n.contentDescription)?.toString()?.let { Popups.label(it) }
 
     @Volatile private var lastPopupClose = 0L
     private val popupsClosed = java.util.concurrent.ConcurrentHashMap<String, Int>()
@@ -258,6 +242,9 @@ class MyqDriver(private val service: AgentService) {
     private fun closePopup(): Boolean {
         val id = hiddenDisplayId() ?: return false
         if (System.currentTimeMillis() - lastPopupClose < 1200L) return false
+        val doorNames = Agent.realDoors().mapNotNull { it.myqName }
+        // What the windows above say counts too: a button under a question about a door is not a way out.
+        val above = mutableListOf<String>()
         for (window in hiddenWindows(id)) {
             val root = window.root ?: continue
             val nodes = mutableListOf<AccessibilityNodeInfo>()
@@ -267,13 +254,17 @@ class MyqDriver(private val service: AgentService) {
                 if (n == null || depth > 40) return
                 if (n.viewIdResourceName == HOME_TAB_ID) home = true
                 nodes.add(n)
-                n.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
+                // Some screens put their words only in the description; the door rule has to hear those too.
+                listOfNotNull(n.text, n.contentDescription).map { it.toString() }.filter { it.isNotBlank() }.forEach { texts.add(it) }
                 for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
             }
             walk(root, 0)
             if (home && nodes.any { idOf(it) == STATUS_ID }) return false
-            val allowed = if (texts.any { doorWords.containsMatchIn(it) }) safeNearDoor else dismissLabels
-            val target = allowed.firstNotNullOfOrNull { want -> nodes.firstOrNull { label(it) == want && it.isVisibleToUser } } ?: continue
+            val buttons = nodes.filter { it.isVisibleToUser }
+            val want = Popups.choose(buttons.mapNotNull { label(it) }, above + texts, doorNames)
+            above += texts
+            if (want == null) continue
+            val target = buttons.first { label(it) == want }
             val title = texts.firstOrNull { label(target) != it.trim().lowercase() }?.take(60) ?: window.title?.toString() ?: root.packageName
             lastPopupClose = System.currentTimeMillis()
             val n = popupsClosed.merge("$title", 1, Int::plus) ?: 1

@@ -33,7 +33,6 @@ object Agent : GarageBackend {
     const val TEST_SLOT = 9
     private const val MAX_SLOT = 8
     private const val REFRESH_EVERY_MS = 60_000L
-    private const val DISPLAY_GRACE_MS = 2 * 60_000L
     private const val COMMAND_ACCEPT_WAIT_S = 10L
     const val TEST_DOOR_NAME = "Test Door"
 
@@ -78,7 +77,7 @@ object Agent : GarageBackend {
 
     fun log(msg: String) {
         Log.i("GarageAgent", msg)
-        val line = "${timeFmt.format(Date())} $msg"
+        val line = "${timeFmt.format(Date())} ${Redact.oneLine(msg)}"
         synchronized(logLines) {
             logLines.addLast(line)
             while (logLines.size > 200) logLines.removeFirst()
@@ -227,7 +226,9 @@ object Agent : GarageBackend {
         val srv = server ?: return
         try {
             srv.start()
-            bonjour = Bonjour(appContext, ::log).also { it.advertise(ACCESSORY_NAME, HAP_PORT, identity) }
+            // Reused after a pairing reset: a second one would leave the first advertising beside it.
+            val b = bonjour ?: Bonjour(appContext, ::log).also { bonjour = it }
+            b.advertise(ACCESSORY_NAME, HAP_PORT, identity)
             serving = true
             serveFailures = 0
             log("Apple Home can connect now ($why)")
@@ -299,8 +300,6 @@ object Agent : GarageBackend {
         val now = System.currentTimeMillis()
         if (d.hiddenDisplayId() != null) { hostMissingSince = 0L; hostFailures = 0; return }
         if (hostMissingSince == 0L) { hostMissingSince = now; return }
-        // With no way to check the door, an old "closed" must not keep being served to Home.
-        if (now - hostMissingSince > DISPLAY_GRACE_MS) reportFault("The private myQ screen is down")
         if (now - hostMissingSince < 20_000L || now < nextHostAttempt) return
         log("Hidden display is missing; restarting it")
         if (AdbSelf.startDisplayHost(appContext)) {
@@ -320,9 +319,16 @@ object Agent : GarageBackend {
         scheduler.execute { runCatching { periodicCheck() } }
     }
 
+    private var serviceGoneSince = 0L
+
     private fun periodicCheck() {
         healAccessibility()
         healDisplayHost()
+        val now = System.currentTimeMillis()
+        serviceGoneSince = if (driver != null) 0L else if (serviceGoneSince == 0L) now else serviceGoneSince
+        // With no way to check the door, an old "closed" must not keep being served to Home.
+        // A command still reads the door on the real screen, and that reading stands for the same while.
+        blindFault(now, serviceGoneSince, hostMissingSince, lastReadAt)?.let { reportFault(it) }
         if (serveFailures > 0) startServing("retry")
         doors[TEST_SLOT]?.let { it.snapshot = it.snapshot.copy(seenAt = System.currentTimeMillis()) }
         if (driver == null) return
@@ -372,6 +378,8 @@ object Agent : GarageBackend {
             val phase = DoorText.parse(card.status)
             reportDoor(door, DoorSnapshot(phase, card.status, now, if (phase == DoorPhase.UNKNOWN) "Unrecognized myQ status" else null))
         }
+        // Both doors on screen at once are two doors, so the rename question is settled for good.
+        seen.filter { prefs().getInt("renameFrom.$it", -1) in seen }.forEach { prefs().edit().remove("renameFrom.$it").apply() }
         for (d in realDoors()) {
             if (d.slot in seen) continue
             if (d.missingSince == 0L) d.missingSince = now
@@ -384,9 +392,9 @@ object Agent : GarageBackend {
 
     private fun reportDoor(d: Door, s: DoorSnapshot) {
         val old = d.snapshot
-        val merged = if (s.fault != null && s.phase == DoorPhase.UNKNOWN) s.copy(rawText = old.rawText) else s
+        val merged = keepLastKnown(old, s)
         d.snapshot = merged
-        val name = if (realDoors().size > 1 || d.isTest) " ${d.label}" else ""
+        val name = if (realDoors().size > 1 || d.isTest) " \"${d.label}\"" else "" // quoted, so Share report can mask a name it no longer knows
         if (merged.phase != old.phase || merged.fault != old.fault) {
             log("Door$name: ${merged.phase}${merged.rawText?.let { " (\"$it\")" } ?: ""}${merged.fault?.let { " fault: $it" } ?: ""}")
         }
@@ -418,7 +426,7 @@ object Agent : GarageBackend {
         val d = doors[slot] ?: return
         if (d.obstruction == on) return
         d.obstruction = on
-        log("Obstruction${if (realDoors().size > 1) " ${d.label}" else ""}: $on")
+        log("Obstruction${if (realDoors().size > 1) " \"${d.label}\"" else ""}: $on")
         server?.notifyChanged(Iid.door(slot, Iid.OBSTRUCTION), on)
     }
 
@@ -445,7 +453,7 @@ object Agent : GarageBackend {
 
     override fun setDoorLabel(slot: Int, label: String) {
         prefs().edit().putString("label.$slot", label).apply()
-        log("Apple Home renamed ${doors[slot]?.label ?: "a door"} to \"$label\"")
+        log("Apple Home renamed \"${doors[slot]?.label ?: "a door"}\" to \"$label\"")
     }
 
     override fun currentDoorState(slot: Int): Int? {

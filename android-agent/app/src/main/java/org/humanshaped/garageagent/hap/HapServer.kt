@@ -571,7 +571,7 @@ class HapServer(
                         slot != null && Iid.localOf(iid) == Iid.TARGET_DOOR -> {
                             if (intValue == null || intValue !in 0..1) HapStatus.INVALID_VALUE
                             else {
-                                val which = if (slot == 0) "" else " ${backend.doorName(slot)}"
+                                val which = if (slot == 0) "" else " \"${backend.doorName(slot)}\""
                                 log("Controller ${controllerId?.take(8)} asked to ${if (intValue == 0) "OPEN" else "CLOSE"}$which")
                                 val st = backend.setTargetDoorState(slot, intValue)
                                 if (st == 0) notifyChanged(iid, backend.targetDoorState(slot), except = this)

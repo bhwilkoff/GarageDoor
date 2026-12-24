@@ -58,6 +58,8 @@ object DisplayHost {
 
     @JvmStatic
     fun main(args: Array<String>) {
+        // app_process gives no main looper, and nothing replaces this call.
+        @Suppress("DEPRECATION")
         Looper.prepareMainLooper()
         val ctx = ShellContext(systemContext())
         val dmCtor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }
