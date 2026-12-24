@@ -427,3 +427,24 @@ The words a window puts only in a description count too. Android's own
 still press Wait. A status the agent cannot read keeps the time of the
 last one it could, and every log entry is one line, which is what Share
 report masks.
+
+## 016: The checklist folds what is done, and only a person's own step is red
+
+**Decided**: 2026-12-24, after a design audit. Extends Decision 007.
+
+**The rule**: a finished row is one line, its title and Done, and a tap
+opens why it matters and any extra button. A row says Needs you only when
+a person can act on it; otherwise it says Working or After step N. The
+first Needs you row is repeated at the top with its own button, and not
+described twice. Anything that removes a door or a pairing asks first. A
+status, its words, and its buttons are decided together in `Checklist.kt`.
+
+**Why**: the finished screen was two tall screens of explanation, steps
+nobody could act on were red, and a Done row could still ask to be fixed.
+Decision 007 asks each check to say what it is and why it matters, which
+folding keeps.
+
+**How to apply**: `ChecklistTest` for what each state says, and
+`ScreenTest`, which CI runs on an emulator, for folding, headings, and
+dialogs. `ScreenTest` clears the Apple Home pairing: never run it on the
+phone that runs the door.

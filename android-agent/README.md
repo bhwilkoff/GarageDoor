@@ -86,6 +86,10 @@ vectors, and run a full HomeKit pairing over loopback:
 ./gradlew connectedDebugAndroidTest
 ```
 
+The one exception is the setup screen's tests (`ScreenTest`), which CI
+also runs on an emulator, with pictures saved as the run's `screens`
+artifact.
+
 Be ready for one side effect: this uninstalls the app when it finishes,
 which erases the HomeKit pairing. Run it before you add the door to
 Home, not after.

@@ -191,8 +191,8 @@ class MyqDriver(private val service: AgentService) {
             Thread.sleep(1000)
         }
         val km = service.getSystemService(KeyguardManager::class.java)
-        if (km.isKeyguardLocked) return "The Pixel is locked"
-        if (!pm.isInteractive) return "The Pixel screen is off"
+        if (km.isKeyguardLocked) return "This phone is locked"
+        if (!pm.isInteractive) return "This phone's screen is off"
         return null
     }
 
@@ -343,8 +343,9 @@ class MyqDriver(private val service: AgentService) {
 
         if (stop()) return screen to INTERRUPTED
         if (signedOut(screen)) {
-            Agent.log("myQ is signed out (${seen(screen)}); someone has to sign in to myQ on the Pixel")
-            return screen to "myQ is signed out on the Pixel"
+            Agent.log("myQ is signed out (${seen(screen)}); someone has to sign in to myQ on this phone")
+            Agent.signedOut = true
+            return screen to "myQ is signed out on this phone"
         }
 
         Agent.log("No door on the hidden display (${seen(screen)}); starting myQ's screen fresh")
@@ -432,9 +433,10 @@ class MyqDriver(private val service: AgentService) {
 
     // ---- Operations ----
 
-    fun refresh(reason: String) {
+    fun refresh(reason: String, done: () -> Unit) {
         if (hiddenDisplayId() == null) {
             Agent.log("Not checking ($reason): the hidden display is down, and checks never take the real screen")
+            done()
             return
         }
         worker.execute {
@@ -447,6 +449,7 @@ class MyqDriver(private val service: AgentService) {
                 Agent.reportFault("Check failed: ${e.message}")
             } finally {
                 busy.set(false)
+                done()
             }
         }
     }

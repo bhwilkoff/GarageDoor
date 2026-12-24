@@ -29,6 +29,14 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: The release notes start with the download
+        run: |
+          version=$(sed -n 's/^MARKETING_VERSION *= *//p' ../AppVersion.xcconfig)
+          notes="release-notes/$version.md"
+          [ -f "$notes" ] || { echo "::error::Write $notes before releasing"; exit 1; }
+          head -n 1 "$notes" | grep -qF "/releases/download/v$version/garage-agent.apk)" \
+            || { echo "::error::The first line of $notes must link to v$version's garage-agent.apk"; exit 1; }
+
       - name: Install SDK packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 
@@ -62,11 +70,8 @@ jobs:
           echo "$certs" | grep -E "DN|SHA-256"
           echo "$certs" | grep -q "SHA-256 digest: $EXPECTED_CERT_SHA256" || { echo "::error::APK is not signed with the release key"; exit 1; }
           mkdir -p dist
-          name="garage-agent-${{ steps.version.outputs.version }}.apk"
-          cp "$apk" "dist/$name"
-          # A copy without the version in its name, so .../releases/latest/download/garage-agent.apk always works.
+          # One file, always the same name, so .../releases/latest/download/garage-agent.apk works.
           cp "$apk" dist/garage-agent.apk
-          (cd dist && sha256sum "$name" garage-agent.apk > "$name.sha256")
 
       - uses: actions/upload-artifact@v7
         with:
@@ -80,5 +85,5 @@ jobs:
         run: |
           version=${{ steps.version.outputs.version }}
           notes="release-notes/$version.md"
-          [ -f "$notes" ] || { echo "::error::Write $notes before tagging"; exit 1; }
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Garage Agent $version" --notes-file "$notes"
+          { cat "$notes"; printf '\nSHA-256 of garage-agent.apk: `%s`\n' "$(sha256sum dist/garage-agent.apk | cut -d' ' -f1)"; } > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" dist/garage-agent.apk --title "Garage Agent $version" --notes-file "$RUNNER_TEMP/notes.md"

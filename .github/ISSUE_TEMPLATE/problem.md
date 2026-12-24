@@ -10,9 +10,9 @@ Tell me what you did, what you expected, and what you saw. Something like
 perfect.
 
 **The report**
-In Garage Agent on the Android phone, tap **Share report**, choose
-**Copy**, and paste it between the lines below. It has no passwords, setup code,
-door names, or addresses in it, and you can read it before you copy it.
+In Garage Agent on the Android phone, tap **Get help**, then **Copy and
+open GitHub**, and paste it between the lines below. It has no passwords,
+codes, door names, or addresses in it, and you can read it first.
 
 ```
 paste the report here
