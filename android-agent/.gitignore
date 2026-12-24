@@ -8,3 +8,5 @@ signing.properties
 *.p12
 *.jks
 *.keystore
+screens/
+screen-tests.txt

@@ -53,8 +53,13 @@ object PairingFlow {
             }
             target = found
             Agent.log("Found the pairing service on port ${found.second}")
-            set(app, Step.WAITING_FOR_CODE, "Type the six-digit Wi-Fi pairing code shown in the dialog.")
+            set(app, Step.WAITING_FOR_CODE, "Type Android's six-digit code from the dialog.")
         }
+    }
+
+    /** A later grant worked, so an earlier failure is no longer true. */
+    fun settle() {
+        if (step == Step.FAILED || step == Step.DONE) step = Step.IDLE
     }
 
     fun cancel(context: Context) {
@@ -74,14 +79,16 @@ object PairingFlow {
             when (val r = AdbPair.pair(t.first, t.second, digits, name)) {
                 is AdbPair.Result.Paired -> {
                     Agent.log("Paired the agent with wireless debugging")
+                    AdbSelf.confirmPairing()
                     set(app, Step.GRANTING, "Paired. Granting the agent's permissions...")
                     Thread.sleep(1500)
-                    if (AdbSelf.grantAll(app)) {
+                    Setup.grantFailed = AdbSelf.grantAll(app).isNotEmpty()
+                    if (!Setup.grantFailed) {
                         set(app, Step.DONE, "Paired and set up. The agent can now keep itself running.")
                         Agent.healNow()
                         bringAppForward(app)
                     } else {
-                        set(app, Step.FAILED, "Paired, but granting permissions failed. Tap Grant on the setup screen.")
+                        set(app, Step.FAILED, "Paired, but some permissions are still missing. Open Garage Agent to finish.")
                     }
                 }
                 is AdbPair.Result.WrongCode -> {

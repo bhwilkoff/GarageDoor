@@ -36,6 +36,17 @@
 
 ## Session log
 
+### 2026-12-24: design audit fixes to the setup screen (1.8, not released)
+- **Found**: a design audit's list, confirmed in the code: a failed
+  pairing said Done, Check now was usually dropped, door removal and
+  pairing reset did not ask, and myQ signed out said Done.
+- **Did**: the checklist is decided in `Checklist.kt` (Decision 016); CI
+  also runs `ScreenTest` on an emulator. A pull request for the owner.
+- **Left**: nothing run on the Pixel or the door. Before a 1.8 tag:
+  check on a phone that signing in to myQ from **Open myQ to sign in**
+  also signs in the hidden screen, then retake `docs/images/` from the
+  released build (they still show the old screen).
+
 ### 2026-12-23: audit fixes (1.8, not released)
 - **Found**: an audit's list, confirmed in the code. The worst: a command
   reported as failed could move the door later, the pop-up retry could

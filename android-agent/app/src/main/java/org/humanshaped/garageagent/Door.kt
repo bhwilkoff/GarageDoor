@@ -57,6 +57,28 @@ fun blindFault(now: Long, serviceGoneSince: Long, displayMissingSince: Long, las
     else -> null
 }
 
+/** A reading older than this is not called the door's state on the phone's own screen. */
+const val READING_FRESH_MS = 5 * 60_000L
+
+fun agoWords(t: Long, now: Long): String {
+    val minutes = (now - t) / 60_000L
+    fun many(n: Long, unit: String) = "$n $unit${if (n == 1L) "" else "s"} ago"
+    return when {
+        minutes < 1 -> "just now"
+        minutes < 60 -> many(minutes, "minute")
+        minutes < 48 * 60 -> many(minutes / 60, "hour")
+        else -> many(minutes / (24 * 60), "day")
+    }
+}
+
+/** The door's state for the headline: "closed" only while the reading is fresh, then "last seen closed". */
+fun headlineWords(s: DoorSnapshot, now: Long): String {
+    val last = if (s.phase != DoorPhase.UNKNOWN) s.phase else DoorText.parse(s.rawText)
+    if (last == DoorPhase.UNKNOWN || s.seenAt == 0L) return "unknown"
+    val fresh = s.fault == null && s.phase != DoorPhase.UNKNOWN && now - s.seenAt <= READING_FRESH_MS
+    return (if (fresh) "" else "last seen ") + last.name.lowercase()
+}
+
 /** How to say what is known about a door: its state now, or when it was last seen and as what. */
 fun stateWords(s: DoorSnapshot, now: Long, ago: (Long) -> String): String {
     fun word(p: DoorPhase) = p.name.lowercase()

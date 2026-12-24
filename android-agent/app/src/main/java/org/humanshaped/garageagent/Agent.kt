@@ -41,6 +41,8 @@ object Agent : GarageBackend {
         @Volatile var target: Int? = null
         @Volatile var obstruction = false
         @Volatile var missingSince = 0L
+        /** When the agent first saw the state the door is in now. */
+        @Volatile var since = 0L
         val isTest get() = slot == TEST_SLOT
         val label get() = if (isTest) "$TEST_DOOR_NAME (pretend)" else myqName ?: "the door"
     }
@@ -55,7 +57,13 @@ object Agent : GarageBackend {
 
     @Volatile var driver: MyqDriver? = null
     private val doors = ConcurrentSkipListMap<Int, Door>()
-    @Volatile private var lastRefreshRequest = 0L
+    private val gate = CheckGate()
+    /** Whether a check of the door is queued or running. */
+    val checking get() = gate.pending
+    /** myQ is showing its sign-in screen. */
+    @Volatile var signedOut = false
+    /** Told after a reading changes and on every periodic check. */
+    @Volatile var onChange: (() -> Unit)? = null
     @Volatile var lastReadAt = 0L
         private set
     /** Something about myQ's screen that stops the agent from acting, in plain words. */
@@ -143,6 +151,18 @@ object Agent : GarageBackend {
         if (old != null && old.missingSince > 0 && new.missingSince == 0L) old to new else null
     }
 
+    /** The owner says the new door is not the old one; the old one can then be removed. */
+    fun rejectRename() {
+        val (_, new) = renameOffer() ?: return
+        prefs().edit().remove("renameFrom.${new.slot}").apply()
+        log("\"${new.myqName}\" is a different door")
+    }
+
+    /** A door myQ has not shown for ten minutes. */
+    fun removableDoor(): Door? = realDoors().firstOrNull {
+        it.slot != 0 && it.missingSince > 0 && System.currentTimeMillis() - it.missingSince > 10 * 60_000L
+    }
+
     /** The owner says it is the same door: the old Home tile takes the new name, and the new one goes. */
     fun acceptRename() {
         val (old, new) = renameOffer() ?: return
@@ -212,6 +232,7 @@ object Agent : GarageBackend {
         wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "garage-agent").apply { acquire() }
         scheduler.scheduleWithFixedDelay({ runCatching { periodicCheck() }.onFailure { log("Periodic check failed: ${it.message}") } }, 15, 15, TimeUnit.SECONDS)
         started = true
+        scheduler.execute { runCatching { AdbSelf.confirmExistingPairing(appContext) } }
         log("Agent started (paired=${identity.isPaired}, setup code ${identity.setupCode})")
     }
 
@@ -321,7 +342,12 @@ object Agent : GarageBackend {
 
     private var serviceGoneSince = 0L
 
+    private fun changed() {
+        scheduler.execute { runCatching { onChange?.invoke() } }
+    }
+
     private fun periodicCheck() {
+        changed()
         healAccessibility()
         healDisplayHost()
         val now = System.currentTimeMillis()
@@ -335,16 +361,20 @@ object Agent : GarageBackend {
         if (System.currentTimeMillis() - lastReadAt > REFRESH_EVERY_MS) requestRefresh("scheduled")
     }
 
-    fun requestRefresh(reason: String) {
-        val now = System.currentTimeMillis()
-        if (now - lastRefreshRequest < 30_000L) return
-        lastRefreshRequest = now
+    fun requestRefresh(reason: String) = check(reason, asked = false)
+
+    /** The person tapped Check now. */
+    fun checkNow() = check("checked from the agent screen", asked = true)
+
+    private fun check(reason: String, asked: Boolean) {
+        if (!gate.request(System.currentTimeMillis(), asked)) return
         val d = driver
         if (d == null) {
+            gate.done()
             reportFault("Accessibility service is off")
             return
         }
-        d.refresh(reason)
+        d.refresh(reason) { gate.done(); changed() }
     }
 
     // ---- Readings from myQ ----
@@ -358,6 +388,7 @@ object Agent : GarageBackend {
     fun reportCards(cards: List<Card>) {
         val now = System.currentTimeMillis()
         lastReadAt = now
+        signedOut = false
         screenProblem = problemWith(cards)
         val dupes = duplicateNames(cards)
         val known = realDoors()
@@ -394,9 +425,11 @@ object Agent : GarageBackend {
         val old = d.snapshot
         val merged = keepLastKnown(old, s)
         d.snapshot = merged
+        if (merged.phase != DoorPhase.UNKNOWN && (merged.phase != old.phase || d.since == 0L)) d.since = merged.seenAt
         val name = if (realDoors().size > 1 || d.isTest) " \"${d.label}\"" else "" // quoted, so Share report can mask a name it no longer knows
         if (merged.phase != old.phase || merged.fault != old.fault) {
             log("Door$name: ${merged.phase}${merged.rawText?.let { " (\"$it\")" } ?: ""}${merged.fault?.let { " fault: $it" } ?: ""}")
+            changed()
         }
         val newTarget = if (commands.holds(d.slot) != null) d.target else when (merged.phase) {
             DoorPhase.OPEN, DoorPhase.OPENING -> 0

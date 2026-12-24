@@ -55,8 +55,9 @@ phones.
    apps; allow it. That is how apps from outside the Play Store get
    installed. Then tap **Install**.
 2. **Open Garage Agent and work down the checklist.** Every item says
-   what it is, why it matters, and has one button that does the work.
-   Keep going until every item says **Done**. Two of them need a little
+   what it is, why it matters, and offers the button that does the work.
+   The next thing to do is at the top. Keep going until every item says
+   **Done**. Two of them need a little
    patience:
    - **Wireless debugging** lives in a hidden menu called Developer
      options. The app tells you how to unhide it: tap **Build number**
@@ -75,12 +76,13 @@ phones.
 4. **Add the door to Apple Home.** Keep the iPhone on the same Wi-Fi as
    the Android phone. In the **Home** app, tap **+**, then **Add
    Accessory**, then **More options...**, then **Garage Door**. Tap
-   **Add Anyway** and enter the code shown at the top of Garage Agent.
+   **Add Anyway** and enter the **Apple Home setup code** that Garage
+   Agent shows once its other steps are done.
 5. **Put it on your lock screen.** Long-press the lock screen, tap
    **Customize**, then **Lock Screen**. Tap one of the two buttons at the
    bottom, choose **Home**, then **Accessory**, and pick your garage door.
 
-When the top of Garage Agent says **Everything is working**, you can put
+When Garage Agent says **Everything is working**, you can put
 the Android phone down and forget about it.
 
 <details>
@@ -95,8 +97,8 @@ the Android phone down and forget about it.
 3. Tap **Garage Door**.
 4. iOS warns that this is an **Uncertified Accessory**. That is true: I
    built it, Apple did not certify it. Tap **Add Anyway**.
-5. Enter the eight-digit setup code from the top of Garage Agent on the
-   Android phone. (It only shows the code until a Home is paired.)
+5. Enter the eight-digit **Apple Home setup code** from Garage Agent on
+   the Android phone. (It only shows the code until a Home is paired.)
 6. Pick a room, keep or change the name, and you are done. The door shows
    its real state in the Home app: Open, Closed, Opening, or Closing.
 
@@ -143,8 +145,7 @@ Apple Home as its own door, named the way it is named in myQ.
    then Accessory, then pick the door.
 
 If you remove a door from myQ, Garage Agent notices. After ten minutes it
-offers to remove that door from Apple Home too (it is in the Doors step
-of the checklist).
+offers to remove that door from Apple Home too, and asks before it does.
 
 ## Keeping it working
 
@@ -157,8 +158,9 @@ of the checklist).
 
 ## When something goes wrong
 
-Open Garage Agent on the Android phone. The line at the top tells you the
-next thing to fix, and most things fix themselves within a minute or two.
+Open Garage Agent on the Android phone. The top of the screen names the
+next thing to fix, with its button. Most things fix themselves within a
+minute or two.
 
 <details>
 <summary><strong>Common problems and what to do</strong></summary>
@@ -166,21 +168,21 @@ next thing to fix, and most things fix themselves within a minute or two.
 | What you see | What is probably going on | What to do |
 |---|---|---|
 | "No Response" right after the Android phone restarted | It hasn't been unlocked yet | Unlock it once |
-| "No Response" all the time | myQ signed out, or a myQ update changed its screens | Open Garage Agent; it names the problem. Open myQ to sign back in |
+| "No Response" all the time | myQ signed out, or a myQ update changed its screens | Open Garage Agent; it names the problem. If myQ is signed out, tap **Open myQ to sign in** |
 | The button works at home but not away | No Home hub, or it is off | In the Home app: **...** > **Home Settings** > **Home Hubs & Bridges** |
-| **Garage Door** isn't in the list under More options | The iPhone is on a different Wi-Fi (or a guest network), or the door is already in a Home | Put both phones on the same Wi-Fi. If Garage Agent shows no code, it is already paired: long-press **Reset Apple Home** in Garage Agent and try again |
-| Home says the code is wrong | A typo, or an earlier attempt got stuck | Check the code and try again. Still stuck: long-press **Reset Apple Home** in Garage Agent |
+| **Garage Door** isn't in the list under More options | The iPhone is on a different Wi-Fi (or a guest network), or the door is already in a Home | Put both phones on the same Wi-Fi. If Garage Agent shows no code and the Apple Home step says Done, it is already paired: tap that step, then **Disconnect Apple Home**, and try again |
+| Home says the code is wrong | A typo, or an earlier attempt got stuck | Check the code and try again. Still stuck: tap the **Apple Home** step in Garage Agent, then **Disconnect Apple Home** |
 | An old **Garage Door** says No Response next to a working one | Left over from reinstalling | Long-press it, then **Remove Accessory** |
 | Garage Agent says two doors share a name | Garage Agent can't tell them apart, so it won't press either one | Rename one of them in myQ |
 | A door I added in myQ doesn't show up in Home | It isn't on myQ's home screen, or it is in a different myQ home | Open myQ on the Android phone and check that the door is listed on the same home as the others |
 
 </details>
 
-**Still stuck?** In Garage Agent, tap **Share report**. It writes a
-plain-text summary of everything it checks, without passwords, the
-setup code, door names, or addresses, and shows it to you before it is
-shared. Paste it into a
-[new issue](https://github.com/bhwilkoff/GarageDoor/issues/new?template=problem.md)
+**Still stuck?** In Garage Agent, tap **Get help**. It writes a
+plain-text summary of everything it checks, without passwords, codes,
+door names, or addresses, and shows it to you first. Tap **Copy and open
+GitHub**, paste it into the
+[new issue](https://github.com/bhwilkoff/GarageDoor/issues/new?template=problem.md),
 and tell me what happened.
 
 ## Updates

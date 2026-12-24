@@ -62,6 +62,21 @@ object AdbSelf {
 
     fun hasKey(): Boolean = ::ctx.isInitialized && Vault.exists(vaultFile())
 
+    private fun prefs() = ctx.getSharedPreferences("agent", Context.MODE_PRIVATE)
+
+    /** True once a pairing or a shell exchange has worked with this key; the key file alone is written before either. */
+    fun pairingConfirmed(): Boolean = ::ctx.isInitialized && prefs().getBoolean("pairingConfirmed", false)
+
+    fun confirmPairing() {
+        if (::ctx.isInitialized) prefs().edit().putBoolean("pairingConfirmed", true).apply()
+    }
+
+    /** An install from before the flag was saved proves its pairing with one harmless command. */
+    fun confirmExistingPairing(context: Context) {
+        init(context)
+        if (hasKey() && !pairingConfirmed()) shell(context, "echo ok")
+    }
+
     /**
      * Seals a key and certificate pushed by setup.sh into the Keystore-encrypted
      * vault, then deletes the plaintext. (A key held inside AndroidKeyStore cannot
@@ -98,6 +113,7 @@ object AdbSelf {
         } catch (e: Vault.Damaged) {
             Agent.log("The agent's adb key cannot be read (${e.cause?.javaClass?.simpleName}); making a new one. Pair the agent again.")
             Vault.setAside(vaultFile())
+            prefs().edit().remove("pairingConfirmed").apply()
         }
         val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         seal(kp.private.encoded, selfSignedCert(kp.private, kp.public.encoded))
@@ -283,6 +299,7 @@ object AdbSelf {
             }
             tls.close()
             lastShellOk = true
+            confirmPairing()
             return result.toString(Charsets.UTF_8.name())
         }
     }
@@ -292,7 +309,7 @@ object AdbSelf {
      * shell instead: secure settings, the accessibility service, the notification
      * watcher, and the battery exemption.
      */
-    fun grantAll(context: Context): Boolean {
+    fun grantAll(context: Context): List<String> {
         val pkg = context.packageName
         val svc = "$pkg/${AgentService::class.java.name}"
         val current = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
@@ -307,10 +324,15 @@ object AdbSelf {
             "settings put secure enabled_accessibility_services '$wanted'",
             "settings put secure accessibility_enabled 1",
         ).joinToString("; ") { "$it 2>/dev/null" } + "; echo granted"
-        val out = runCatching { shell(context, cmd) }.onFailure { Agent.log("Granting failed: ${it.javaClass.simpleName} ${it.message}") }.getOrNull()
-        val ok = out?.contains("granted") == true
-        Agent.log(if (ok) "Granted the agent's permissions through wireless debugging" else "Could not grant the agent's permissions")
-        return ok
+        val missing = stillMissing(
+            { runCatching { shell(context, cmd) }.onFailure { Agent.log("Granting failed: ${it.javaClass.simpleName} ${it.message}") }.getOrNull() },
+            { missingPermissions(context) },
+        )
+        Agent.log(
+            if (missing.isEmpty()) "Granted the agent's permissions through wireless debugging"
+            else "Could not grant the agent's permissions; still missing: ${missing.joinToString(", ")}",
+        )
+        return missing
     }
 
     /** Starts DisplayHost as the shell user, and waits until its display exists before hanging up. */
