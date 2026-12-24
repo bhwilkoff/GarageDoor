@@ -2,6 +2,7 @@ package org.humanshaped.garageagent
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +38,15 @@ class ReportTest {
         val later = down + DISPLAY_GRACE_MS + 1
         assertTrue("nothing has read the door since", doorUnwatched(later, down, down - 1))
         assertFalse("a command has just read it", doorUnwatched(later, down, later - 5_000))
+    }
+
+    @Test fun aLastReadingStopsStandingOnceNothingCanReadTheDoor() {
+        val gone = 1_000_000L
+        val later = gone + DISPLAY_GRACE_MS + 1
+        assertNull("the last reading stands for a moment", blindFault(gone + 60_000L, gone, 0L, gone - 1))
+        assertEquals("Accessibility service is off", blindFault(later, gone, 0L, gone - 1))
+        assertEquals("The private myQ screen is down", blindFault(later, 0L, gone, gone - 1))
+        assertNull("everything is working", blindFault(later, 0L, 0L, gone - 1))
     }
 
     @Test fun onlyStatusWordsAreKeptFromMyqsScreen() {

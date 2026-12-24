@@ -300,9 +300,6 @@ object Agent : GarageBackend {
         val now = System.currentTimeMillis()
         if (d.hiddenDisplayId() != null) { hostMissingSince = 0L; hostFailures = 0; return }
         if (hostMissingSince == 0L) { hostMissingSince = now; return }
-        // With no way to check the door, an old "closed" must not keep being served to Home.
-        // A command still reads the door on the real screen, and that reading stands for the same while.
-        if (doorUnwatched(now, hostMissingSince, lastReadAt)) reportFault("The private myQ screen is down")
         if (now - hostMissingSince < 20_000L || now < nextHostAttempt) return
         log("Hidden display is missing; restarting it")
         if (AdbSelf.startDisplayHost(appContext)) {
@@ -322,9 +319,16 @@ object Agent : GarageBackend {
         scheduler.execute { runCatching { periodicCheck() } }
     }
 
+    private var serviceGoneSince = 0L
+
     private fun periodicCheck() {
         healAccessibility()
         healDisplayHost()
+        val now = System.currentTimeMillis()
+        serviceGoneSince = if (driver != null) 0L else if (serviceGoneSince == 0L) now else serviceGoneSince
+        // With no way to check the door, an old "closed" must not keep being served to Home.
+        // A command still reads the door on the real screen, and that reading stands for the same while.
+        blindFault(now, serviceGoneSince, hostMissingSince, lastReadAt)?.let { reportFault(it) }
         if (serveFailures > 0) startServing("retry")
         doors[TEST_SLOT]?.let { it.snapshot = it.snapshot.copy(seenAt = System.currentTimeMillis()) }
         if (driver == null) return

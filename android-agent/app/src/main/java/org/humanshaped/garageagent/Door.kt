@@ -39,6 +39,17 @@ const val DISPLAY_GRACE_MS = 2 * 60_000L
 fun doorUnwatched(now: Long, displayMissingSince: Long, lastReadAt: Long): Boolean =
     now - maxOf(displayMissingSince, lastReadAt) > DISPLAY_GRACE_MS
 
+/**
+ * Why nothing is watching the door, once the last reading is too old to stand in for it; null while
+ * a reading stands. Each "since" is 0 while that part is working.
+ */
+@Suppress("UNUSED_PARAMETER")
+fun blindFault(now: Long, serviceGoneSince: Long, displayMissingSince: Long, lastReadAt: Long): String? = when {
+    serviceGoneSince > 0 -> null
+    displayMissingSince > 0 && doorUnwatched(now, displayMissingSince, lastReadAt) -> "The private myQ screen is down"
+    else -> null
+}
+
 /** How to say what is known about a door: its state now, or when it was last seen and as what. */
 fun stateWords(s: DoorSnapshot, now: Long, ago: (Long) -> String): String {
     fun word(p: DoorPhase) = p.name.lowercase()
