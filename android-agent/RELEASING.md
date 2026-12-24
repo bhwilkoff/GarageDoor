@@ -33,8 +33,8 @@ Names only: `tools/secrets.sh list`. Values are never printed.
 ## Cutting a release
 
 1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
-   `AppVersion.xcconfig`, and `versionCode` in `app/build.gradle.kts`
-   (it must go up every release, or Android refuses the update).
+   `AppVersion.xcconfig`. The build number is Android's `versionCode`, so
+   it must go up every release, or Android refuses the update.
 2. Write `release-notes/<version>.md`: what changed, in plain words, and
    how to install. The release page shows it, and the workflow stops if
    it is missing.

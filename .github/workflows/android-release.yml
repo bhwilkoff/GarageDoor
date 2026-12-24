@@ -32,6 +32,9 @@ jobs:
       - name: Install SDK packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 
+      - name: The version numbers agree
+        run: python3 ../tools/test_version_contract.py
+
       - name: Check the version
         id: version
         run: |

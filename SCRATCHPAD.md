@@ -5,7 +5,7 @@
 - **Status**: working from the owner's lock screen (first real open
   2026-11-19 16:20, via the hub, myQ on the hidden display).
 - **Active milestone**: M2, survive reboots without a computer.
-- **Last session**: 2026-12-09 (see log).
+- **Last session**: 2026-12-23, audit fixes in review (see log).
 - **Next actions**:
   1. Owner adds the second door in myQ; confirm it appears in Home under
      its myQ name and moves only itself.
@@ -26,8 +26,8 @@
 
 ## Out of scope
 
-- Android, macOS, tvOS, Windows, smart-TV builds: not carried in this
-  copy. Pull them from UniversalAppTemplate if ever wanted.
+- macOS, tvOS, Windows, smart-TV builds: not carried in this copy. Pull
+  them from UniversalAppTemplate if ever wanted. (Android is the agent.)
 - App Store distribution: personal install first. If TestFlight or the
   store is wanted later, pull `cloud-appstore-submission` and
   `apple-app-store-cli-submission` from the template.
@@ -35,6 +35,23 @@
 ---
 
 ## Session log
+
+### 2026-12-23: audit fixes (1.8, not released)
+- **Found**: an audit's list, confirmed in the code. The worst: a command
+  reported as failed could move the door later, the pop-up retry could
+  stop a moving door, and one LAN request could crash the agent.
+- **Did**: three stacked pull requests (command safety and tests; server,
+  files, adb, and renames; report, headline, and docs). Decisions 013 and
+  014. CI now builds the app and runs its tests.
+  A fourth, from a review of those three: a pairing reset advertised the
+  accessory twice, and a Keystore hiccup could drop the Home pairing.
+  A fifth, from a second audit (Decision 015): with the accessibility
+  service off an old reading kept standing, and a pop-up naming the door
+  could be answered with Close.
+- **Left**: nothing run on the Pixel or the door. Before a 1.8 tag:
+  install on the Pixel, run `connectedDebugAndroidTest` only if the Home
+  pairing may be lost, and have the owner open and close from Home while
+  watching the door.
 
 ### 2026-11-28: 17-hour outage; 1.4 recovers myQ by itself
 - **Found**: Home No Response from 11-27 17:09 until the owner restarted

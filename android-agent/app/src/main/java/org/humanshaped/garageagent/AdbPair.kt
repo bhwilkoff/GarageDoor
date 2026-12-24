@@ -42,9 +42,9 @@ object AdbPair {
     private val SERVER_NAME = "adb pair server\u0000".toByteArray()
 
     fun pair(host: String, port: Int, code: String, keyName: String): Result {
-        val (key, cert) = AdbSelf.keyPair()
-        val pub = cert.publicKey as RSAPublicKey
         return try {
+            val (key, cert) = AdbSelf.keyPair()
+            val pub = cert.publicKey as RSAPublicKey
             Socket().use { raw ->
                 raw.connect(InetSocketAddress(host, port), 5000)
                 raw.soTimeout = 15000

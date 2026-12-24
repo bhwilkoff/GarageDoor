@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
@@ -76,8 +77,16 @@ class HapServer(
     private val firmware: String,
     val port: Int,
     private val log: (String) -> Unit,
+    /** How long a connection may sit silent before it has proven who it is (long enough to type the code). */
+    private val unverifiedTimeoutMs: Int = 3 * 60_000,
     private val onPairingChanged: () -> Unit,
 ) {
+    companion object {
+        /** HomeKit's requests are a few hundred bytes; anything large is not Home. */
+        const val MAX_BODY = 64 * 1024
+        const val MAX_UNVERIFIED = 8
+    }
+
     private val connections = CopyOnWriteArrayList<Connection>()
     private var serverSocket: ServerSocket? = null
     @Volatile private var pairSetupOwner: Connection? = null
@@ -150,9 +159,18 @@ class HapServer(
         else -> null to HapStatus.NOT_FOUND
     }
 
+    /** The port actually bound, for tests that ask for any free one. */
+    val boundPort: Int get() = serverSocket?.localPort ?: -1
+
     fun start() {
-        val ss = ServerSocket(port)
-        ss.reuseAddress = true
+        val ss = ServerSocket()
+        try {
+            ss.reuseAddress = true
+            ss.bind(InetSocketAddress(port))
+        } catch (e: IOException) {
+            ss.close()
+            throw e
+        }
         serverSocket = ss
         Thread({
             while (!ss.isClosed) {
@@ -160,7 +178,11 @@ class HapServer(
                     val s = ss.accept()
                     s.tcpNoDelay = true
                     s.keepAlive = true
+                    s.soTimeout = unverifiedTimeoutMs
                     val c = Connection(s)
+                    // Each connection has a thread, so strangers only get a few; the oldest one makes room.
+                    val strangers = connections.filter { !it.isVerified }
+                    strangers.take(maxOf(0, strangers.size - MAX_UNVERIFIED + 1)).forEach { it.close() }
                     connections.add(c)
                     Thread(c, "hap-conn-${s.inetAddress.hostAddress}").start()
                 } catch (e: IOException) {
@@ -168,11 +190,12 @@ class HapServer(
                 }
             }
         }, "hap-accept").start()
-        log("HAP server listening on port $port")
+        log("HAP server listening on port $boundPort")
     }
 
     fun stop() {
         serverSocket?.close()
+        serverSocket = null
         connections.forEach { it.close() }
     }
 
@@ -228,7 +251,8 @@ class HapServer(
                     val req = readRequest() ?: break
                     handle(req)
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Throwable: nothing one connection sends may take the whole agent down.
                 if (e !is SocketException) log("HAP connection $peer ended: ${e.javaClass.simpleName} ${e.message}")
             } finally {
                 log("HAP connection closed: ${controllerId?.take(8) ?: peer} ($peer)")
@@ -300,7 +324,12 @@ class HapServer(
             val parts = lines[0].split(" ")
             val headers = lines.drop(1).filter { it.contains(":") }
                 .associate { it.substringBefore(":").trim().lowercase() to it.substringAfter(":").trim() }
-            val len = headers["content-length"]?.toIntOrNull() ?: 0
+            val declared = headers["content-length"]
+            val len = if (declared == null) 0 else declared.toIntOrNull() ?: -1
+            if (len < 0 || len > MAX_BODY) {
+                respond("413 Payload Too Large", null, ByteArray(0))
+                return null
+            }
             val body = if (len > 0) readExactly(input, len) ?: return null else ByteArray(0)
             return Request(parts[0], parts.getOrElse(1) { "/" }, headers, body)
         }
@@ -438,6 +467,7 @@ class HapServer(
                     input = DecryptingStream()
                     controllerId = ctrlId
                     isVerified = true
+                    socket.soTimeout = 0
                     verifyPriv = null
                     log("Session verified for ${ctrlId.take(8)} from $peer")
                 }
@@ -541,7 +571,7 @@ class HapServer(
                         slot != null && Iid.localOf(iid) == Iid.TARGET_DOOR -> {
                             if (intValue == null || intValue !in 0..1) HapStatus.INVALID_VALUE
                             else {
-                                val which = if (slot == 0) "" else " ${backend.doorName(slot)}"
+                                val which = if (slot == 0) "" else " \"${backend.doorName(slot)}\""
                                 log("Controller ${controllerId?.take(8)} asked to ${if (intValue == 0) "OPEN" else "CLOSE"}$which")
                                 val st = backend.setTargetDoorState(slot, intValue)
                                 if (st == 0) notifyChanged(iid, backend.targetDoorState(slot), except = this)

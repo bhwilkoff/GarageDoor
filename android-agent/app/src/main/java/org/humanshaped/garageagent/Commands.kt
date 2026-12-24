@@ -27,13 +27,51 @@ data class Screen(val cards: List<Card>, val homeTab: Box?, val texts: List<Stri
     fun card(name: String?): Card? = if (name == null) cards.singleOrNull() else cards.singleOrNull { it.name == name }
 }
 
+fun duplicateNames(cards: List<Card>): Set<String> =
+    cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
+
 /** Why the agent will not press anything on a screen with these cards, in plain words. */
 fun problemWith(cards: List<Card>): String? {
-    val dupes = cards.mapNotNull { it.name }.groupBy { it }.filter { it.value.size > 1 }.keys
+    val dupes = duplicateNames(cards)
     return when {
         dupes.isNotEmpty() -> "myQ shows more than one door named \"${dupes.first()}\". Give each door its own name in myQ, and Garage Agent will tell them apart."
         cards.size > 1 && cards.any { it.name == null } -> "myQ shows ${cards.size} doors, but Garage Agent could not read all of their names, so it will not press anything."
         else -> null
+    }
+}
+
+/** Which button may close something that covers myQ's home screen. */
+object Popups {
+    /**
+     * Buttons that close a pop-up without agreeing to anything, best first. A label must match
+     * whole, so "Yes, rate it now" or "No, send feedback" never match "no" or "rate".
+     */
+    val dismiss = listOf(
+        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later",
+        "later", "skip", "cancel", "close", "got it", "ok", "okay", "done", "continue", "wait",
+    )
+
+    /** Next to a door, only labels that can never mean "go ahead": no "ok" on a "Close the door?" question. */
+    val safeNearDoor = listOf(
+        "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later", "later", "skip", "cancel",
+    )
+    /** Android's own button on its "app isn't responding" box: its "close" is not about a door. */
+    private val systemButtons = listOf("close app")
+    private val doorWords = Regex("\\b(doors?|garages?|gates?|openers?|open|opens|opened|opening|close|closes|closed|closing)\\b", RegexOption.IGNORE_CASE)
+
+    fun label(text: String): String? = text.trim().trimEnd('.', '!').lowercase().ifEmpty { null }
+
+    /**
+     * The label to press among [labels] (the buttons on screen), or null when none is safe.
+     * [texts] is everything the pop-up says; [doorNames] are the doors' names in myQ.
+     */
+    fun choose(labels: Collection<String>, texts: List<String>, doorNames: Collection<String>): String? {
+        // A button's own label is not the question: "Close" under a what's-new card is only the way out.
+        val said = texts.filter { label(it).let { l -> l !in dismiss && l !in systemButtons } }
+        val names = doorNames.map { it.trim() }.filter { it.isNotEmpty() }
+            .map { Regex("(?<!\\w)${Regex.escape(it)}(?!\\w)", RegexOption.IGNORE_CASE) }
+        val nearDoor = said.any { text -> doorWords.containsMatchIn(text) || names.any { it.containsMatchIn(text) } }
+        return (if (nearDoor) safeNearDoor else dismiss).firstOrNull { it in labels }
     }
 }
 
@@ -260,7 +298,8 @@ class CommandRunner(private val ui: DoorUi, private val sink: DoorSink, private 
             sink.log("myQ did not accept the tap")
             return
         }
-        sink.target(slot, desired)
+        // A request that replaced this one during the tap owns the target now.
+        if (!cmd.superseded) sink.target(slot, desired)
         cmd.accept()
         home()?.let { sink.report(overlay(it)) }
 
