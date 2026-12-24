@@ -55,6 +55,8 @@ object Popups {
     val safeNearDoor = listOf(
         "dismiss", "not now", "no thanks", "no, thanks", "maybe later", "remind me later", "ask me later", "later", "skip", "cancel",
     )
+    /** Android's own button on its "app isn't responding" box: its "close" is not about a door. */
+    private val systemButtons = listOf("close app")
     private val doorWords = Regex("\\b(doors?|garages?|gates?|openers?|open|opens|opened|opening|close|closes|closed|closing)\\b", RegexOption.IGNORE_CASE)
 
     fun label(text: String): String? = text.trim().trimEnd('.', '!').lowercase().ifEmpty { null }
@@ -65,7 +67,7 @@ object Popups {
      */
     fun choose(labels: Collection<String>, texts: List<String>, doorNames: Collection<String>): String? {
         // A button's own label is not the question: "Close" under a what's-new card is only the way out.
-        val said = texts.filter { label(it) !in dismiss }
+        val said = texts.filter { label(it).let { l -> l !in dismiss && l !in systemButtons } }
         val names = doorNames.map { it.trim() }.filter { it.isNotEmpty() }
             .map { Regex("(?<!\\w)${Regex.escape(it)}(?!\\w)", RegexOption.IGNORE_CASE) }
         val nearDoor = said.any { text -> doorWords.containsMatchIn(text) || names.any { it.containsMatchIn(text) } }

@@ -254,7 +254,8 @@ class MyqDriver(private val service: AgentService) {
                 if (n == null || depth > 40) return
                 if (n.viewIdResourceName == HOME_TAB_ID) home = true
                 nodes.add(n)
-                n.text?.toString()?.takeIf { it.isNotBlank() }?.let { texts.add(it) }
+                // Some screens put their words only in the description; the door rule has to hear those too.
+                listOfNotNull(n.text, n.contentDescription).map { it.toString() }.filter { it.isNotBlank() }.forEach { texts.add(it) }
                 for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
             }
             walk(root, 0)

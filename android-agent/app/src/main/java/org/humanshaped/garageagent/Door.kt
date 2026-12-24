@@ -29,6 +29,14 @@ data class DoorSnapshot(
     val fault: String? = null,
 )
 
+/**
+ * A fault that could not read the door learns nothing about it: the last known words stay, with the
+ * time they were learned, so "last seen closed" never claims to be newer than it is.
+ */
+fun keepLastKnown(old: DoorSnapshot, new: DoorSnapshot): DoorSnapshot =
+    if (new.fault == null || new.phase != DoorPhase.UNKNOWN) new
+    else new.copy(rawText = old.rawText, seenAt = if (old.rawText == null) new.seenAt else old.seenAt)
+
 /** A reading older than this is no longer the door's state. */
 const val STALE_MS = 30 * 60_000L
 

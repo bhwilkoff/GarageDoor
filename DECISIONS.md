@@ -421,3 +421,9 @@ with Close.
 **How to apply**: `PopupTest`, and `blindFault` in `ReportTest`. A pop-up
 the agent now leaves alone is closed by Back. Add its button to
 `Popups.safeNearDoor` only if it can never mean yes.
+
+The words a window puts only in a description count too. Android's own
+"Close app" button on an "isn't responding" box does not, so the agent can
+still press Wait. A status the agent cannot read keeps the time of the
+last one it could, and every log entry is one line, which is what Share
+report masks.

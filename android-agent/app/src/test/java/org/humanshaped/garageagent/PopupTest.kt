@@ -16,6 +16,10 @@ class PopupTest {
         assertEquals("ok", pressed("Your account was updated.", "OK"))
     }
 
+    @Test fun aFrozenAppBoxIsStillToldToWait() {
+        assertEquals("wait", pressed("myQ isn't responding", "Close app", "Wait"))
+    }
+
     @Test fun aQuestionAboutTheDoorByNameIsNeverAnsweredYes() {
         assertNull(pressed("Bay 1 has been open for 10 minutes.", "Close", "Keep open"))
         assertNull(pressed("Move Bay 1 now?", "OK"))

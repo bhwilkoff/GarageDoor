@@ -28,6 +28,21 @@ class ReportTest {
         assertTrue("times stay", out.contains("12-23 09:00:06"))
     }
 
+    @Test fun aNotificationWithTwoLinesStaysMasked() {
+        val entry = Redact.oneLine("myQ notification: Garage / Opened\nby Sam Rivera")
+        val out = Redact.report("12-23 09:00:03 $entry", emptyList(), "314-15-926")
+        assertFalse(out, out.contains("Sam"))
+    }
+
+    @Test fun anUnreadableStatusDoesNotMakeAnOldReadingLookNew() {
+        val hour = 60 * 60_000L
+        val closed = DoorSnapshot(DoorPhase.CLOSED, "Closed", 10 * hour)
+        val odd = DoorSnapshot(DoorPhase.UNKNOWN, "Updating", 12 * hour, "Unrecognized myQ status")
+        val kept = keepLastKnown(closed, odd)
+        assertEquals("last seen closed, 120 min ago", stateWords(kept, 12 * hour) { "${(12 * hour - it) / 60_000} min ago" })
+        assertEquals("a good reading replaces it", closed, keepLastKnown(odd, closed))
+    }
+
     @Test fun aNameTheDoorNoLongerHasIsMaskedToo() {
         val out = Redact.report("Door \"Elm Street\": OPEN\nDoor \"Maple Street\": CLOSED", listOf("Maple Street"), "314-15-926")
         assertEquals("Door \"…\": OPEN\nDoor \"door A\": CLOSED", out)

@@ -77,7 +77,7 @@ object Agent : GarageBackend {
 
     fun log(msg: String) {
         Log.i("GarageAgent", msg)
-        val line = "${timeFmt.format(Date())} $msg"
+        val line = "${timeFmt.format(Date())} ${Redact.oneLine(msg)}"
         synchronized(logLines) {
             logLines.addLast(line)
             while (logLines.size > 200) logLines.removeFirst()
@@ -392,7 +392,7 @@ object Agent : GarageBackend {
 
     private fun reportDoor(d: Door, s: DoorSnapshot) {
         val old = d.snapshot
-        val merged = if (s.fault != null && s.phase == DoorPhase.UNKNOWN) s.copy(rawText = old.rawText) else s
+        val merged = keepLastKnown(old, s)
         d.snapshot = merged
         val name = if (realDoors().size > 1 || d.isTest) " \"${d.label}\"" else "" // quoted, so Share report can mask a name it no longer knows
         if (merged.phase != old.phase || merged.fault != old.fault) {
