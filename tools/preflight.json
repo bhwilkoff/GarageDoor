@@ -1,0 +1,35 @@
+{
+  "checks": [
+    {
+      "name": "No secrets",
+      "workflow": "secrets-check.yml",
+      "run": "python3 tools/test_no_secrets.py && python3 tools/test_secrets_sh.py"
+    },
+    {
+      "name": "Agent files, words, version, and design tokens",
+      "workflow": "checks.yml",
+      "needs": [
+        "node"
+      ],
+      "run": "for t in agent_files agent_rules ios_floor us_english version_contract; do python3 tools/test_$t.py || exit 1; done; node tools/test_design_tokens.mjs"
+    },
+    {
+      "name": "Android compiles and passes its tests",
+      "workflow": "checks.yml",
+      "paths": [
+        "android-agent/**",
+        "AppVersion.xcconfig"
+      ],
+      "needs": [
+        "java",
+        "android-sdk"
+      ],
+      "heavy": true,
+      "minutes": 25,
+      "run": "cd android-agent && ./gradlew --no-daemon --max-workers=3 --quiet assembleDebug assembleDebugAndroidTest testDebugUnitTest"
+    }
+  ],
+  "github_only": {
+    "checks.yml": "The screen tests need an Android emulator, which never runs on this computer."
+  }
+}
