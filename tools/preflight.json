@@ -1,0 +1,27 @@
+{
+  "checks": [
+    {
+      "name": "No secrets",
+      "workflow": "secrets-check.yml",
+      "run": "python3 tools/test_no_secrets.py && python3 tools/test_secrets_sh.py"
+    },
+    {
+      "name": "Android compiles and passes its tests",
+      "workflow": "checks.yml",
+      "paths": [
+        "android-agent/**",
+        "AppVersion.xcconfig"
+      ],
+      "needs": [
+        "java",
+        "android-sdk"
+      ],
+      "heavy": true,
+      "minutes": 25,
+      "run": "cd android-agent && ./gradlew --no-daemon --max-workers=3 --quiet assembleDebug assembleDebugAndroidTest testDebugUnitTest"
+    }
+  ],
+  "github_only": {
+    "checks.yml": "The screen tests need an Android emulator, which never runs on this computer."
+  }
+}
