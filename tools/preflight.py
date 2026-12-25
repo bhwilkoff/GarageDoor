@@ -620,7 +620,8 @@ def select(project, base=None, everything=False):
         match = reads(filters)
         return any(match(f) for f in files)
 
-    checks = [c for c in project.manifest["checks"] if touched(project.filters(c))]
+    checks = [c for c in project.manifest["checks"]
+              if touched(project.filters(c)) or any(named_in(c["run"], f) for f in files)]
     only = [(name, why) for name, why in sorted(project.manifest["github_only"].items())
             if name in project.workflows and touched(project.workflows[name].filter())]
     return checks, only, since
@@ -1016,11 +1017,15 @@ def park(root) -> int:
         print(f"Not parked: {branch} is the branch everyone builds from, so only checked work goes there.")
         return 1
     try:
-        r = subprocess.run(["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "url"], cwd=root,
+        # REST, because cloud sessions block the GraphQL that every `gh pr` command uses.
+        # Compared here and not in the query, which misses a fork's pull request and a renamed owner.
+        mine = f".[] | select(.head.ref == {json.dumps(branch)}) | .html_url"
+        r = subprocess.run(["gh", "api", "--paginate", "repos/{owner}/{repo}/pulls?state=open&per_page=100",
+                            "--jq", mine], cwd=root,
                            capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, env=clean_env())
         if r.returncode:
             raise ValueError(r.stderr.strip()[:200] or f"exit {r.returncode}")
-        found = [p["url"] for p in json.loads(r.stdout)]
+        found = r.stdout.split()
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as err:
         print(f"Not parked: gh could not say whether {branch} has an open pull request ({err}). "
               "Run the checks instead.")

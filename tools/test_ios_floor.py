@@ -9,7 +9,9 @@ phone iOS 17 does.) This holds the choice in CI.
 
 Reads every IPHONEOS_DEPLOYMENT_TARGET in the adopting app's .xcodeproj and
 xcconfig files, skipping build configurations that are tvOS- or macOS-only
-(a Top Shelf extension's IPHONEOS setting is not a floor).
+(a Top Shelf extension's IPHONEOS setting is not a floor) and app extension
+targets: an extension with a higher floor than its app cuts no device off, the
+older iOS just does not load it (the Wallet delivery extension needs iOS 26).
 
 Config (env):
   IOS_MAX_FLOOR   highest allowed major version (default 18)
@@ -49,14 +51,29 @@ def ios_config(body: str) -> bool:
     return not sdk or sdk.group(1) in ("iphoneos", "auto")
 
 
+def extension_configs(text: str) -> set:
+    """IDs of the build configurations that belong to app extension targets."""
+    lists = dict(re.findall(r"(\w+) /\*[^*]*\*/ = \{\s*isa = XCConfigurationList;\s*"
+                            r"buildConfigurations = \((.*?)\);", text, re.S))
+    out = set()
+    for body in re.findall(r"isa = PBXNativeTarget;(.*?)\n\t\t\};", text, re.S):
+        kind = re.search(r'productType = "([^"]+)";', body)
+        owner = re.search(r"buildConfigurationList = (\w+)", body)
+        if kind and owner and re.search(r"app-extension|extensionkit-extension", kind.group(1)):
+            out.update(re.findall(r"(\w+) /\*", lists.get(owner.group(1), "")))
+    return out
+
+
 def floors(text: str) -> list:
-    configs = re.findall(r"isa = XCBuildConfiguration;(.*?)\n\t\t\};", text, re.S)
+    configs = re.findall(r"(?:(\w+) /\*[^*]*\*/ = \{\s*)?isa = XCBuildConfiguration;(.*?)\n\t\t\};",
+                         text, re.S)
     if not configs:                                    # an xcconfig
         return [float(v) for v in re.findall(rf"^\s*{KEY}\s*=\s*([0-9.]+)", text, re.M)]
     out = []
-    for body in configs:
+    extensions = extension_configs(text)
+    for ident, body in configs:
         m = re.search(rf"{KEY} = ([0-9.]+);", body)
-        if m and ios_config(body):
+        if m and ios_config(body) and ident not in extensions:
             out.append(float(m.group(1)))
     return out
 
@@ -84,6 +101,31 @@ check("control: a tvOS-only extension's IPHONEOS setting is not a floor",
                 + cfg("99.0", 'SUPPORTED_PLATFORMS = "appletvos appletvsimulator";\n '))))
 check("control: a universal (SDKROOT = auto) config's floor is read",
       floors(cfg("17.0", "SDKROOT = auto;\n ")) == [17.0])
+
+
+def project(app, extension, kind="com.apple.product-type.extensionkit-extension"):
+    """A two-target project.pbxproj, cut to the lines this test reads."""
+    out = ""
+    for n, (product, floor) in enumerate((("com.apple.product-type.application", app), (kind, extension))):
+        out += (f"\t\tT{n} /* t */ = {{\n\t\t\tisa = PBXNativeTarget;\n"
+                f"\t\t\tbuildConfigurationList = L{n} /* list */;\n"
+                f"\t\t\tproductType = \"{product}\";\n\t\t}};\n"
+                f"\t\tL{n} /* list */ = {{\n\t\t\tisa = XCConfigurationList;\n"
+                f"\t\t\tbuildConfigurations = (\n\t\t\t\tC{n} /* Release */,\n\t\t\t);\n\t\t}};\n"
+                f"\t\tC{n} /* Release */ = {{\n\t\t\tisa = XCBuildConfiguration;\n"
+                f"\t\t\t{KEY} = {floor};\n\t\t}};\n")
+    return out
+
+
+newer, chosen = f"{MAX_MAJOR + 8}.0", f"{MAX_MAJOR}.0"
+check("control: an app extension's higher floor is not the app's floor",
+      floors(project(chosen, newer)) == [float(MAX_MAJOR)])
+check("control: an iMessage extension's higher floor is not the app's floor",
+      floors(project(chosen, newer, "com.apple.product-type.app-extension.messages")) == [float(MAX_MAJOR)])
+check("control: an app above the floor is refused whatever its extension says",
+      not ok(floors(project(newer, chosen))))
+check("control: a second target that is not an extension is still held",
+      not ok(floors(project(chosen, newer, "com.apple.product-type.framework"))))
 check("control: an xcconfig floor is read", floors(f"{KEY} = 17.0\n") == [17.0])
 
 files = sources()
