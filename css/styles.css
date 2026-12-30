@@ -183,8 +183,11 @@ h1 {
 .details ol::marker, .details li::marker { font-weight: var(--type-body-strong-weight); color: var(--color-primary); }
 .needs strong { display: block; }
 
+/* Room for a finger on a link inside a line, without moving the line. */
+.details a { padding-block: 10px; }
+
 footer { padding-bottom: 48px; }
-footer a { display: inline-block; padding-block: 10px; margin-right: var(--space-6); }
+footer a { display: inline-block; padding-block: 10px; }
 
 @media (min-width: 860px) {
   .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; padding-top: 72px; }
