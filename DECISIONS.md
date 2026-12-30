@@ -470,8 +470,7 @@ whole product. The look starts from the icon's blue, #2B5D8C.
 
 **How to apply**:
 - The setup steps live in `README.md`. The page has three, and a link beside the
-  download; never
-  copy the rest here, or the two will disagree.
+  download. Never copy the rest here, or the two will disagree.
 - The page scrolls as a document. The full-height layout in
   `docs/platforms/web.md` is for an app with fixed bars, and this has none.
 - "Closed" and "Open" in the drawing wear the semantic success and warning

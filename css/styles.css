@@ -128,10 +128,10 @@ h1 {
 /* ---- First screen: the icon's blue, with the garage standing on its lower edge ---- */
 .hero { background: var(--color-field); color: var(--color-on-field); overflow: hidden; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 48px; }
-.lead { margin-top: var(--space-4); max-width: 34rem; text-wrap: pretty; }
+.lead { margin-top: var(--space-4); max-width: 34rem; text-wrap: balance; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); margin-top: var(--space-6); }
 .actions a { display: inline-flex; align-items: center; min-height: 52px; }
-.steps { color: inherit; }
+.guide { color: inherit; }
 .download {
   padding-inline: var(--space-6); border-radius: var(--radius-control);
   background: var(--color-on-field); color: #2B5D8C; text-decoration: none;
