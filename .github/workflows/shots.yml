@@ -5,7 +5,7 @@ name: Screen pictures
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'apple/**', 'android/**', 'pulse/**']
+    paths-ignore: ['docs/**', '**/*.md', 'android/**', 'pulse/**']
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', 'pulse/**']
   schedule:

@@ -1,7 +1,4 @@
-// Shared version numbers — edit here to update all targets at once.
-// Do NOT edit MARKETING_VERSION or CURRENT_PROJECT_VERSION via the
-// Xcode identity panel; that creates a per-target override that shadows
-// this file and causes targets to drift apart again.
+// The version numbers: edit them here. The Android build reads this file.
 
 MARKETING_VERSION = 1.8
 CURRENT_PROJECT_VERSION = 10

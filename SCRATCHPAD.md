@@ -36,6 +36,12 @@
 
 ## Session log
 
+### 2026-12-30: removed the unused iPhone app shell
+- **Found**: `apple/` was never built; its two views were the only screens
+  still owed a picture.
+- **Did**: removed it, `project.yml`, and the iOS floor test (Decision 018).
+- **Left**: `.claude/settings.json` still turns on the Swift skill plugins.
+
 ### 2026-12-24: design audit fixes to the setup screen (1.8, not released)
 - **Found**: a design audit's list, confirmed in the code: a failed
   pairing said Done, Check now was usually dropped, door removal and

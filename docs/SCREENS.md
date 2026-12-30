@@ -1,7 +1,7 @@
 # What each screen is for
 
 The format is the template's `docs/templates/SCREENS-template.md`. This file covers the web page. The Android setup screen
-and the unused iOS shell have no section yet; the fleet plugin's `grid.py` lists them.
+has no section yet; the fleet plugin's `grid.py` lists them.
 
 ## Home
 

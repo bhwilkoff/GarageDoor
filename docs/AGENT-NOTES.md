@@ -18,19 +18,9 @@ The longer material behind `AGENTS.md`. Its rules bind as if written there.
 | **Reaching the door** | |
 | Choosing or changing how the app talks to myQ, IFTTT, or local hardware | `third-party-revocation-resilience` |
 | A small server or proxy (a Worker holding a token, a webhook relay) | `zero-cost-hosted-backend` |
-| Signing in to a third-party account, OAuth, token storage | `authentication` + `ios-security` |
+| Signing in to a third-party account, OAuth, token storage | `authentication` |
 | Any key, password, token, or signing file | `secrets-without-bookkeeping` |
 | Local hardware exposed to Apple Home (HomeKit accessory) | `homekit` |
-| HTTP calls from Swift | `ios-networking` + `swift-concurrency` |
-| **The lock screen** | |
-| Shortcuts, Siri, and the actions a Control runs | `app-intents` |
-| Lock-screen widgets and Control Center / lock-screen Controls | `widgetkit` |
-| Showing a door in motion on the lock screen (Live Activity) | `activitykit` |
-| **iOS app** | |
-| Any SwiftUI view or app structure | `swiftui-patterns` |
-| An iOS symptom (see `docs/platforms/apple.md`) | `ios-production-gotchas` |
-| Screenshots and launch doors (cloud CI only) | `ios-simulator` |
-| Unit tests for Core logic | `swift-testing` |
 | **Web** | |
 | Any web UI, routing, offline, or deploy work | `web-platform-patterns` |
 
@@ -51,12 +41,7 @@ not another implementation attempt.
 5. **Make diagnostics env-gated when the bug class recurs**
    (`APP_DIAG=1`); remove one-off diagnostics before declaring a fix done.
 6. **Drive the app to a known state** with DEBUG-only launch doors
-   (`apple/Core/Store/LaunchDoors.swift`, web `?view=`).
-
-Widgets and Controls get a separate process with tight time and
-memory budgets, and the simulator is lenient where a device is not.
-Anything touching the Keychain, App Groups, or the lock screen needs a
-real-iPhone check before "done."
+   (web `?view=`).
 
 **Testing against a real garage door moves a real door.** Never trigger
 open or close during development without the owner's go-ahead for that
@@ -66,10 +51,10 @@ is standing there.
 ## Shared design system
 
 **One source: `design-tokens.json`.** `node tools/design_tokens.mjs`
-writes the web and Apple tokens; `node tools/test_design_tokens.mjs`
+writes the web tokens; `node tools/test_design_tokens.mjs`
 fails on drift or a text pair below WCAG AA. Never hand-edit a generated
 file or a `BEGIN design-tokens` block. Brand colors are UI chrome only;
 semantic colors (success, warning, error) carry meaning only, so "open"
-and "closed" use semantic colors, not brand ones. UI icons come from SF
-Symbols (the system's garage symbols) or inline SVG; emoji are never
+and "closed" use semantic colors, not brand ones. UI icons are inline SVG
+or Android vector drawables; emoji are never
 chrome.
