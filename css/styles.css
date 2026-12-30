@@ -129,8 +129,10 @@ h1 {
 .hero { background: var(--color-field); color: var(--color-on-field); overflow: hidden; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 48px; }
 .lead { margin-top: var(--space-4); max-width: 34rem; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); margin-top: var(--space-6); }
+.actions a { display: inline-flex; align-items: center; min-height: 52px; }
+.steps { color: inherit; }
 .download {
-  display: inline-flex; align-items: center; min-height: 52px; margin-top: var(--space-6);
   padding-inline: var(--space-6); border-radius: var(--radius-control);
   background: var(--color-on-field); color: #2B5D8C; text-decoration: none;
 }
@@ -179,8 +181,6 @@ h1 {
 .details ul { list-style: none; }
 .details ol { padding-left: 1.4em; }
 .details ol::marker, .details li::marker { font-weight: var(--type-body-strong-weight); color: var(--color-primary); }
-.details section > p { margin-top: var(--space-1); }
-.details a { display: inline-block; padding-block: 10px; }
 .needs strong { display: block; }
 
 footer { padding-bottom: 48px; }
