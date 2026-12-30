@@ -469,10 +469,11 @@ own icon, and its lock-screen button lifts the door, because that is the
 whole product. The look starts from the icon's blue, #2B5D8C.
 
 **How to apply**:
-- The setup steps live in `README.md`. The page has three, and a link beside the
-  download. Never copy the rest here, or the two will disagree.
-- One link to the repository, Instructions. A second one, to the code,
-  opened the same page, and people checking what the app does chose that.
+- The page has three setup steps, and `README.md` has them all. Never copy the
+  rest here, or the two will disagree.
+- One link to the repository, How it works. Its front page says what the app
+  does, how to set it up, and where the code is. Two links there, a guide and
+  the code, sent people to the wrong one.
 - The page scrolls as a document. The full-height layout in
   `docs/platforms/web.md` is for an app with fixed bars, and this has none.
 - "Closed" and "Open" in the drawing wear the semantic success and warning
