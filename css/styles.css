@@ -129,7 +129,7 @@ h1 {
 .hero { background: var(--color-field); color: var(--color-on-field); overflow: hidden; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 48px; }
 .lead { margin-top: var(--space-4); max-width: 34rem; text-wrap: balance; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); margin-top: var(--space-6); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-6); }
 .actions a { display: inline-flex; align-items: center; min-height: 52px; }
 .guide { color: inherit; }
 .download {
@@ -189,6 +189,7 @@ footer a { display: inline-block; padding-block: 10px; }
 @media (min-width: 860px) {
   .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; padding-top: 72px; }
   .pitch { padding-bottom: 72px; }
+  .actions { column-gap: var(--space-6); }
   .lead { font-size: var(--type-section-header-size); line-height: 1.4; }
   .scene { align-self: end; }
   .details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; padding-block: 64px; }
