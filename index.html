@@ -30,7 +30,7 @@
       <div class="wrap hero-grid">
         <div class="pitch">
           <h1>Garage Agent opens your door from your iPhone’s lock screen</h1>
-          <p class="lead">myQ does not work with Apple Home. But, an extra Android phone can press the button for you. This free app is how.</p>
+          <p class="lead">myQ garage doors do not work with Apple Home. But, an extra Android phone can press the myQ button for you. This free app is how.</p>
           <p class="actions body-strong">
             <a class="download" href="https://github.com/bhwilkoff/GarageDoor/releases/latest/download/garage-agent.apk">Download for Android</a>
             <a class="guide" href="https://github.com/bhwilkoff/GarageDoor#set-it-up">How to set up</a>
@@ -66,7 +66,7 @@
           <div class="phone">
             <p class="clock" aria-hidden="true">6:42</p>
             <div class="control">
-              <p class="state" aria-hidden="true"><span class="is-closed">Closed</span><span class="is-open">Open</span></p>
+              <p class="state" role="status"><span class="is-closed">Closed</span><span class="is-open">Open</span></p>
               <label class="try">
                 <span class="lock-button">
                   <input type="checkbox" role="switch" aria-label="Try it: a pretend garage door">
@@ -85,13 +85,13 @@
         <h2 class="section-header">What you need</h2>
         <ul class="needs">
           <li><strong>An extra Android phone</strong> Android 13 or newer, plugged in on your home Wi-Fi.</li>
-          <li><strong>The myQ app</strong> Signed in on that phone.</li>
+          <li><strong>The myQ app</strong> In English, signed in on that phone, with up to three doors.</li>
           <li><strong>An iPhone</strong> iOS 18 or newer.</li>
           <li><strong>An Apple TV or HomePod</strong> Only if you want the button to work when you are away.</li>
         </ul>
       </section>
       <section>
-        <h2 class="section-header">Set it up in fifteen minutes</h2>
+        <h2 class="section-header">Set it up in about fifteen minutes</h2>
         <ol>
           <li>On the Android phone, open Garage Agent and work down its checklist.</li>
           <li>On the iPhone, add the door in the Home app with the code Garage Agent shows you.</li>
@@ -101,9 +101,9 @@
       <section>
         <h2 class="section-header">Before you install it</h2>
         <ul>
-          <li>The door only moves when someone in your Apple Home asks it to.</li>
-          <li>Garage Agent never sees your myQ password.</li>
-          <li>It is not in the Play Store. Google does not allow apps that operate other apps, so Android will ask you to allow the install.</li>
+          <li>Garage Agent only moves the door when someone in your Apple Home asks it to.</li>
+          <li>It never sees your myQ password. But, it does need deep access to the Android phone, which you can take back any time.</li>
+          <li>It is not in the Play Store. Google does not allow apps that operate other apps this way, so Android will ask you to allow the install.</li>
           <li>I have tested it on one phone. And if myQ changes its app, the button may stop working until I catch up.</li>
         </ul>
       </section>
@@ -111,7 +111,7 @@
   </main>
 
   <footer class="wrap">
-    <p><a href="https://github.com/bhwilkoff/GarageDoor/issues/new?template=problem.md">Get help</a></p>
+    <p><a href="https://github.com/bhwilkoff/GarageDoor#when-something-goes-wrong">Get help</a></p>
     <p class="caption">myQ belongs to Chamberlain, and Apple Home to Apple. Neither one makes or endorses Garage Agent.</p>
   </footer>
 </body>

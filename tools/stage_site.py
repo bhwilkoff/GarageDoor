@@ -4,9 +4,12 @@
     python3 tools/stage_site.py _site     stage it
     python3 tools/stage_site.py --check   stage it nowhere that stays, and say what is wrong
 
-Fails when the page asks for a file that would not be published, when a template's words are still on it,
-or when its download is not the file the release workflow uploads.
+MEASURES (function): the published page has every file it asks for, no template word, the exact download that
+android-release.yml uploads, and README sections that exist behind its links
+IF RED (2): hold the merge; someone would meet a missing picture or a dead link
+SEEN RED: index.html: `download/garage-agent.apk` -> `download/agent.apk`
 """
+import json
 import re
 import shutil
 import sys
@@ -17,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = ["index.html", "manifest.json", "css/styles.css", "assets/icon.svg", "assets/apple-touch-icon.png",
          "assets/og.png", "assets/download-qr.svg"]
 HOME = "https://bhwilkoff.github.io/GarageDoor/"
+REPO = "https://github.com/bhwilkoff/GarageDoor"
 LEFTOVER = re.compile(r"App Name|AppName|Your tagline|example\.com", re.I)
 
 
@@ -24,18 +28,22 @@ def problems(site):
     found = []
     page = (site / "index.html").read_text()
     asked = re.findall(r'\b(?:href|src|content)="([^"#][^"]*)"', page)
-    asked += [i["src"] for i in __import__("json").loads((site / "manifest.json").read_text())["icons"]]
+    asked += [i["src"] for i in json.loads((site / "manifest.json").read_text())["icons"]]
     asked += re.findall(r"url\(([^)#]+)\)", (site / "css/styles.css").read_text())
     for link in asked:
-        link = link.strip("'\"").removeprefix(HOME)
+        link = link.strip("'\"").removeprefix(HOME).split("?")[0]
         if re.search(r"\.\w{2,5}$", link) and "://" not in link and " " not in link and not (site / link).is_file():
             found.append(f"the page asks for {link}, which is not published")
     for name in ("index.html", "manifest.json"):
         for word in LEFTOVER.findall((site / name).read_text()):
             found.append(f'{name} still says "{word}"')
-    apk = re.search(r"releases/latest/download/([\w.-]+)", page)
-    if not apk or apk[1] not in (ROOT / ".github/workflows/android-release.yml").read_text():
+    named = re.search(r'cp "\$apk" dist/([\w.-]+\.apk)', (ROOT / ".github/workflows/android-release.yml").read_text())
+    if not named or f'href="{REPO}/releases/latest/download/{named[1]}"' not in page:
         found.append("the download is not the file android-release.yml uploads")
+    sections = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", (ROOT / "README.md").read_text(), re.M)}
+    for anchor in re.findall(re.escape(REPO) + r'#([^"]+)"', page):
+        if anchor not in sections:
+            found.append(f"README.md has no section #{anchor}")
     return found
 
 

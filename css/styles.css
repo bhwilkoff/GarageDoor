@@ -134,9 +134,9 @@ h1 {
 .guide { color: inherit; }
 .download {
   padding-inline: var(--space-6); border-radius: var(--radius-control);
-  background: var(--color-on-field); color: #2B5D8C; text-decoration: none;
+  background: var(--color-on-field); color: var(--color-field); text-decoration: none;
 }
-.download:hover { background: #E3EBF3; }
+.download:hover { background: color-mix(in srgb, var(--color-on-field) 88%, var(--color-field)); }
 .scan { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-6); max-width: 24rem; }
 .scan img { flex: none; border-radius: var(--space-1); background: #FFFFFF; }
 
@@ -190,7 +190,6 @@ footer a { display: inline-block; padding-block: 10px; }
   .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; padding-top: 72px; }
   .pitch { padding-bottom: 72px; }
   .actions { column-gap: var(--space-6); }
-  .lead { font-size: var(--type-section-header-size); line-height: 1.4; }
   .scene { align-self: end; }
   .details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; padding-block: 64px; }
 }
