@@ -31,6 +31,7 @@
   ],
   "github_only": {
     "shots.yml": "The engine is the template's reusable-shots.yml; GitHub checks the routes and takes the pictures.",
+    "pages.yml": "Publishing happens on GitHub. What can be wrong with the site is checked here by tools/stage_site.py --check, and on every pull request by checks.yml.",
     "checks.yml": "The screen tests need an Android emulator, which never runs on this computer."
   }
 }
