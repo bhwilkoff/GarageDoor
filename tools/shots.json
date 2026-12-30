@@ -21,8 +21,5 @@
   }
  },
  "cannot": {},
- "owed": [
-  "ContentView_iOS, navigationDestination",
-  "RootView"
- ]
+ "owed": []
 }

@@ -78,7 +78,6 @@ jobs:
           python-version: '3.11'
       - run: python tools/test_agent_files.py
       - run: python tools/test_agent_rules.py
-      - run: python tools/test_ios_floor.py
       - run: python tools/test_us_english.py
       - run: python tools/test_version_contract.py
       - run: node tools/test_design_tokens.mjs

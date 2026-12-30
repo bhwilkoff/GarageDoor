@@ -479,3 +479,26 @@ whole product. The look starts from the icon's blue, #2B5D8C.
   colors, as `AGENTS.md` asks.
 - A new file the page uses goes in `FILES` in `tools/stage_site.py`, which
   fails when the page asks for something it does not publish.
+
+---
+
+## 018: There is no Apple code here; the iPhone side is Apple's Home app
+
+**Decided**: 2026-12-30. The owner, about the unused iPhone app shell copied
+from the template: "Remove it." Amends the iOS half of Decision 001.
+
+**The rule**: this repository holds the Android agent and the web page.
+`apple/`, `project.yml`, and the iOS floor test are gone. Do not add an
+iPhone app, widget, or control without a new decision.
+
+**Why**: the lock screen, Siri, and remote access come from Home once the
+agent is an accessory (Decisions 004 and 005), so the shell was never built
+or installed. It still counted as screens waiting for pictures that could
+never be taken.
+
+**How to apply**: the Swift parts of Decisions 002 and 003 (`DoorService`,
+`LaunchDoors.swift`) no longer name real files; their rules still hold for
+the agent and the web. The relay fallback in Decision 004 needs its own
+control, so it starts with bringing the Apple shell back from
+UniversalAppTemplate. The template still syncs `docs/platforms/apple.md`;
+leave it, or the next sync adds it again.

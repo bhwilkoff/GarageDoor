@@ -50,7 +50,7 @@ door's current state is visible before and after.
 Home app, so there is no app of ours on the iPhone. What we build and ship
 is `android-agent/` (Kotlin, released on GitHub). The web is one
 page, `index.html`, that says what this is and links the download
-(Decision 017). `apple/` is the template's unused shell.
+(Decision 017). There is no Apple code here (Decision 018).
 
 **The hard constraint**: myQ has no public API, and Chamberlain has
 blocked unofficial clients before (late 2023). Any route that leans on
@@ -60,17 +60,13 @@ myQ's cloud is presumed revocable (Decision 002).
 
 - `android-agent/README.md`: how the agent works, builds, and is tested.
   A command's tap rules are Decision 013, in `Commands.kt`.
-- `docs/platforms/apple.md`: any Swift work; `project.yml` and XcodeGen.
 - `docs/platforms/web.md`: any web work.
 - `docs/platforms/design-system.md`: changing the look on either platform.
 
 ## Rules true only here
 
-- **All network calls through one shared client** (the Swift `APIClient`
-  actor), never from views, widgets, or intents.
 - **Secrets:** myQ, IFTTT, or any account credential or token lives in the
-  iOS Keychain (shared with the widget extension through an access group)
-  or a server's secret store. Never in `UserDefaults`, a plist, or a
+  Android agent's vault or a server's secret store. Never in `UserDefaults`, a plist, or a
   committed file. The owner keeps no keys: values move only through
   `tools/secrets.sh`. *Check: `tools/test_no_secrets.py`.*
 - **The door never moves without an explicit tap or spoken request.** No
@@ -81,10 +77,8 @@ myQ's cloud is presumed revocable (Decision 002).
   status call or a stub client until the owner is standing there.
 - **Show the state you know, and when you learned it.** A stale or unknown
   door state is shown as such, never as closed.
-- **Widgets and Controls run in a separate process** with tight time and
-  memory budgets. Keychain, App Groups, and the lock screen need a
-  real-iPhone check before "done", and only the owner can confirm the door
-  moved.
+- **The lock screen needs a real-iPhone check** before "done", and only the
+  owner can confirm the door moved.
 - **Look:** `design-tokens.json`, then `node tools/design_tokens.mjs`;
   `node tools/test_design_tokens.mjs` checks it. "Open" and "closed" use
   semantic colors, never brand ones.

@@ -49,7 +49,7 @@ check(lit is None, "...and no quoted versionName literal has crept back",
       lit.group(0) if lit else "")
 
 check(re.search(r'rootProject\.file\("\.\./AppVersion\.xcconfig"\)', gradle) is not None,
-      "...reading the file the Apple targets use")
+      "...reading the shared version file")
 
 # The read must FAIL rather than fall back: a default would restore the drift
 # silently, which is the failure mode this whole file exists for.
