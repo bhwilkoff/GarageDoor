@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "app": {
+  "web": {}
+ },
+ "fixture": {
+  "version": 1
+ },
+ "never_says": [
+  "Something went wrong",
+  "Couldn't load",
+  "couldn’t load",
+  "NO SUCH SCREEN"
+ ],
+ "routes": {
+  "view home": {
+   "web": {
+    "open": "/"
+   },
+   "expect": "Sign in"
+  }
+ },
+ "cannot": {},
+ "owed": [
+  "ContentView_iOS, navigationDestination",
+  "RootView"
+ ]
+}
