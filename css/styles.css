@@ -188,6 +188,7 @@ footer a { display: inline-block; padding-block: 10px; }
 
 @media (min-width: 860px) {
   .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; padding-top: 72px; }
+  h1 { font-size: min(3.9vw, 3.5rem); }
   .pitch { padding-bottom: 72px; }
   .actions { column-gap: var(--space-6); }
   .scene { align-self: end; }
