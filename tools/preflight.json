@@ -11,7 +11,7 @@
       "needs": [
         "node"
       ],
-      "run": "for t in agent_files agent_rules ios_floor us_english version_contract; do python3 tools/test_$t.py || exit 1; done; node tools/test_design_tokens.mjs"
+      "run": "for t in agent_files agent_rules ios_floor us_english version_contract; do python3 tools/test_$t.py || exit 1; done; node tools/test_design_tokens.mjs && python3 tools/stage_site.py --check"
     },
     {
       "name": "Android compiles and passes its tests",

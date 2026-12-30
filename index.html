@@ -2,91 +2,116 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>App Name</title>
-  <!-- PWA / iOS Safari standalone support.
-       NO viewport-fit=cover — Safari auto-clips to safe area without it.
-       NO position:fixed overlays — they break Safari's compositor at the
-       Dynamic Island. See css/styles.css comment on body flex-column. -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="App Name">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Garage Agent: open a myQ garage door from your iPhone</title>
+  <meta name="description" content="Open and close a myQ garage door from your iPhone's lock screen, using an extra Android phone you already have.">
+  <link rel="canonical" href="https://bhwilkoff.github.io/GarageDoor/">
   <!-- BEGIN design-tokens. Generated from design-tokens.json by tools/design_tokens.mjs. Do not edit by hand. -->
   <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0F1A25" media="(prefers-color-scheme: dark)">
   <!-- END design-tokens -->
-
-  <!-- Open Graph — read by Discord / iMessage / Slack / Bluesky / Mastodon
-       / Threads (and every other major link-preview consumer). Mirror in
-       per-view <title> updates from js/app.js. -->
-  <meta property="og:title" content="App Name">
-  <meta property="og:description" content="Your tagline here">
+  <meta property="og:title" content="Garage Agent">
+  <meta property="og:description" content="Open and close a myQ garage door from your iPhone's lock screen, using an extra Android phone you already have.">
   <meta property="og:type" content="website">
-  <!-- <meta property="og:image" content="https://example.com/og-image.png"> -->
-
-  <!-- Smart App Banner — uncomment after App Store / Play Store ship.
-       iOS uses meta tag; Android uses Digital Asset Links + Chrome
-       install prompt (handled via /.well-known/assetlinks.json). -->
-  <!-- <meta name="apple-itunes-app" content="app-id=YOUR_APP_ID"> -->
-
+  <meta property="og:url" content="https://bhwilkoff.github.io/GarageDoor/">
+  <meta property="og:image" content="https://bhwilkoff.github.io/GarageDoor/assets/og.png">
+  <meta property="og:image:alt" content="A white garage on blue, beside a phone with a garage door button on its lock screen">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-
-  <!-- Skip link for keyboard navigation (WCAG AA) -->
   <a href="#main-content" class="skip-link">Skip to content</a>
 
-  <!-- AUTH SCREEN — shown when no session -->
-  <div id="auth-screen" class="screen" aria-label="Sign in">
-    <div class="auth-card">
-      <h1 class="auth-title">App Name</h1>
-      <p class="auth-subtitle">Your tagline here</p>
-      <form id="auth-form" novalidate>
-        <div class="field-group">
-          <label for="auth-handle" class="field-label">Handle</label>
-          <input type="text" id="auth-handle" class="field-input" placeholder="you@example.com" required>
+  <main id="main-content">
+    <div class="hero">
+      <div class="wrap hero-grid">
+        <div class="pitch">
+          <p class="wordmark body-strong">
+            <svg viewBox="1.5 2.5 21 19" aria-hidden="true"><use href="#garage"/></svg>
+            Garage Agent
+          </p>
+          <h1>Open your garage door from your iPhone’s lock screen</h1>
+          <p class="lead">myQ does not work with Apple Home. But, an extra Android phone can press the button for you. Garage Agent is the free app that does it.</p>
+          <a class="download body-strong" href="https://github.com/bhwilkoff/GarageDoor/releases/latest/download/garage-agent.apk">Download for Android</a>
+          <div class="scan">
+            <img src="assets/download-qr.svg" width="96" height="96" alt="QR code that downloads Garage Agent">
+            <p>On another device? Point the Android phone’s camera at this code.</p>
+          </div>
         </div>
-        <div class="field-group">
-          <label for="auth-password" class="field-label">Password</label>
-          <input type="password" id="auth-password" class="field-input" required>
+
+        <!-- The icon, working: the button on the pretend lock screen lifts the pretend door. No script. -->
+        <div class="scene">
+          <svg class="house" viewBox="1.5 2.5 21 19" aria-hidden="true">
+            <defs>
+              <g id="garage">
+                <path d="M12 2.5 1.5 9.2v12.3h3V11.2L12 6.3l7.5 4.9v10.3h3V9.2z"/>
+                <path d="M6.5 12.5h11v2h-11zM6.5 15.5h11v2h-11zM6.5 18.5h11v2h-11z"/>
+              </g>
+              <clipPath id="doorway"><path d="M6.5 12.5h11v9h-11z"/></clipPath>
+            </defs>
+            <path class="frame" d="M12 2.5 1.5 9.2v12.3h3V11.2L12 6.3l7.5 4.9v10.3h3V9.2z"/>
+            <g clip-path="url(#doorway)">
+              <g class="inside">
+                <path class="lamp" d="M6.5 12.5h11v9h-11z"/>
+                <g class="bike">
+                  <circle cx="9.5" cy="19.5" r="1.7"/><circle cx="14.5" cy="19.5" r="1.7"/>
+                  <path d="M9.5 19.5l1.3-2.9h3l-1.9 2.9zM10.8 16.6l1.1 2.9M14.5 19.5l-.9-3.7h.9M10.3 16.1h1"/>
+                </g>
+              </g>
+              <path class="slats" d="M6.5 12.5h11v2h-11zM6.5 15.5h11v2h-11zM6.5 18.5h11v2h-11z"/>
+            </g>
+          </svg>
+          <div class="phone">
+            <p class="clock" aria-hidden="true">6:42</p>
+            <div class="control">
+              <p class="state" aria-hidden="true"><span class="is-closed">Closed</span><span class="is-open">Open</span></p>
+              <label class="lock-button">
+                <input type="checkbox" role="switch" aria-label="Try it: a pretend garage door">
+                <svg viewBox="1.5 2.5 21 19" aria-hidden="true"><use href="#garage"/></svg>
+              </label>
+            </div>
+          </div>
         </div>
-        <div id="auth-error" class="error-banner" hidden role="alert"></div>
-        <button type="submit" class="btn btn-primary btn-full" id="auth-submit">Sign in</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MAIN APP — shown when authenticated -->
-  <div id="app-screen" class="screen" hidden>
-
-    <!-- SIDEBAR -->
-    <aside id="channels-sidebar" class="channels-sidebar" aria-label="Navigation">
-      <div class="sidebar-header">
-        <h2 class="sidebar-title">App Name</h2>
       </div>
-      <nav class="sidebar-nav" aria-label="Main navigation">
-        <!-- Add nav items here. Pattern: -->
-        <!-- <button class="sidebar-nav-item active" id="nav-home-btn" data-view="home">
-          <svg>...</svg><span>Home</span>
-        </button> -->
-      </nav>
-    </aside>
+    </div>
 
-    <!-- VIEWS — one section per view, toggled by showView() -->
-    <main id="main-content">
-      <section id="view-home" class="view" aria-label="Home">
-        <div class="view-inner">
-          <h2 class="view-heading">Home</h2>
-          <p>Your first view goes here.</p>
-        </div>
+    <div class="wrap details">
+      <section>
+        <h2 class="section-header">What you need</h2>
+        <ul class="needs">
+          <li><strong>An extra Android phone</strong> Android 13 or newer, plugged in on your home Wi-Fi.</li>
+          <li><strong>The myQ app</strong> Signed in on that phone.</li>
+          <li><strong>An iPhone</strong> iOS 18 or newer.</li>
+          <li><strong>An Apple TV or HomePod</strong> Only if you want the button to work when you are away.</li>
+        </ul>
       </section>
-    </main>
+      <section>
+        <h2 class="section-header">Set it up in fifteen minutes</h2>
+        <ol>
+          <li>On the Android phone, open Garage Agent and work down its checklist.</li>
+          <li>On the iPhone, add the door in the Home app with the code Garage Agent shows you.</li>
+          <li>Put the door on your lock screen.</li>
+        </ol>
+        <p><a href="https://github.com/bhwilkoff/GarageDoor#set-it-up">Read the setup guide</a></p>
+      </section>
+      <section>
+        <h2 class="section-header">Before you install it</h2>
+        <ul>
+          <li>The door only moves when someone in your Apple Home asks it to.</li>
+          <li>Garage Agent never sees your myQ password.</li>
+          <li>It is not in the Play Store. Google does not allow apps that operate other apps, so Android will ask you to allow the install.</li>
+          <li>I have tested it on one phone. And if myQ changes its app, the button may stop working until I catch up.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
 
-  </div>
-
-  <script src="js/compat.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
+  <footer class="wrap">
+    <p><a href="https://github.com/bhwilkoff/GarageDoor/issues/new?template=problem.md">Get help</a> <a href="https://github.com/bhwilkoff/GarageDoor">Source code</a></p>
+    <p class="caption">myQ belongs to Chamberlain, and Apple Home to Apple. Neither one makes or endorses Garage Agent.</p>
+  </footer>
 </body>
 </html>

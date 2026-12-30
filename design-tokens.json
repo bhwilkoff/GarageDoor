@@ -1,15 +1,17 @@
 {
-  "$about": "The one source of the app's look. Change a value here, run `node tools/design_tokens.mjs`, and every platform's token file is rewritten to match; `node tools/test_design_tokens.mjs` fails if any of them drifts. These values are the template's PLACEHOLDER look (a quiet slate on neutral gray), there to be replaced through the make-it-look-like-itself skill.",
+  "$about": "The one source of the app's look. Change a value here, run `node tools/design_tokens.mjs`, and every platform's token file is rewritten to match; `node tools/test_design_tokens.mjs` fails if any of them drifts. The look starts from Garage Agent's own icon: a white garage on its blue, #2B5D8C.",
   "color": {
     "brand": {
-      "primary":      { "light": "#3F5E78", "dark": "#A7BFD6", "use": "the main action, the selected item, the accent" },
-      "onPrimary":    { "light": "#FFFFFF", "dark": "#0F1720", "use": "text and icons on primary" },
-      "background":   { "light": "#FFFFFF", "dark": "#141619", "use": "the page" },
-      "surface":      { "light": "#F5F6F8", "dark": "#1D2024", "use": "cards, panels, the sidebar" },
-      "surfaceAlt":   { "light": "#EBEDF0", "dark": "#272B30", "use": "hover, a quieter second surface" },
-      "text":         { "light": "#1A1C1F", "dark": "#ECEEF1", "use": "body text" },
-      "textMuted":    { "light": "#5B6270", "dark": "#A2A9B4", "use": "secondary text, captions" },
-      "border":       { "light": "#D3D7DE", "dark": "#3A3F47", "use": "hairlines and outlines" }
+      "primary":      { "light": "#2B5D8C", "dark": "#A3C8EA", "use": "the main action, the selected item, the accent" },
+      "onPrimary":    { "light": "#FFFFFF", "dark": "#0E2236", "use": "text and icons on primary" },
+      "background":   { "light": "#FFFFFF", "dark": "#0F1A25", "use": "the page" },
+      "surface":      { "light": "#F1F5F9", "dark": "#172534", "use": "cards, panels, the sidebar" },
+      "surfaceAlt":   { "light": "#E3EBF3", "dark": "#213244", "use": "hover, a quieter second surface" },
+      "text":         { "light": "#13212E", "dark": "#E9F0F6", "use": "body text" },
+      "textMuted":    { "light": "#4C5F71", "dark": "#A3B4C4", "use": "secondary text, captions" },
+      "border":       { "light": "#CBD7E2", "dark": "#33475A", "use": "hairlines and outlines" },
+      "field":        { "light": "#2B5D8C", "dark": "#1F4668", "use": "the icon's blue, behind the page's first screen" },
+      "onField":      { "light": "#FFFFFF", "dark": "#FFFFFF", "use": "text and drawing on field" }
     },
     "semantic": {
       "success":      { "light": "#1E7A4F", "dark": "#5CC593", "use": "an operation that worked" },

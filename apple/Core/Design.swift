@@ -11,14 +11,16 @@ import AppKit
 
 extension Color {
     // Brand: UI chrome only, never content meaning.
-    nonisolated static let brandPrimary = Color.tokenPair(light: 0x3F5E78, dark: 0xA7BFD6)
-    nonisolated static let brandOnPrimary = Color.tokenPair(light: 0xFFFFFF, dark: 0x0F1720)
-    nonisolated static let brandBackground = Color.tokenPair(light: 0xFFFFFF, dark: 0x141619)
-    nonisolated static let brandSurface = Color.tokenPair(light: 0xF5F6F8, dark: 0x1D2024)
-    nonisolated static let brandSurfaceAlt = Color.tokenPair(light: 0xEBEDF0, dark: 0x272B30)
-    nonisolated static let brandText = Color.tokenPair(light: 0x1A1C1F, dark: 0xECEEF1)
-    nonisolated static let brandTextMuted = Color.tokenPair(light: 0x5B6270, dark: 0xA2A9B4)
-    nonisolated static let brandBorder = Color.tokenPair(light: 0xD3D7DE, dark: 0x3A3F47)
+    nonisolated static let brandPrimary = Color.tokenPair(light: 0x2B5D8C, dark: 0xA3C8EA)
+    nonisolated static let brandOnPrimary = Color.tokenPair(light: 0xFFFFFF, dark: 0x0E2236)
+    nonisolated static let brandBackground = Color.tokenPair(light: 0xFFFFFF, dark: 0x0F1A25)
+    nonisolated static let brandSurface = Color.tokenPair(light: 0xF1F5F9, dark: 0x172534)
+    nonisolated static let brandSurfaceAlt = Color.tokenPair(light: 0xE3EBF3, dark: 0x213244)
+    nonisolated static let brandText = Color.tokenPair(light: 0x13212E, dark: 0xE9F0F6)
+    nonisolated static let brandTextMuted = Color.tokenPair(light: 0x4C5F71, dark: 0xA3B4C4)
+    nonisolated static let brandBorder = Color.tokenPair(light: 0xCBD7E2, dark: 0x33475A)
+    nonisolated static let brandField = Color.tokenPair(light: 0x2B5D8C, dark: 0x1F4668)
+    nonisolated static let brandOnField = Color.tokenPair(light: 0xFFFFFF, dark: 0xFFFFFF)
 
     // Semantic: content meaning only, never chrome.
     nonisolated static let semanticSuccess = Color.tokenPair(light: 0x1E7A4F, dark: 0x5CC593)

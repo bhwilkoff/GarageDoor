@@ -9,15 +9,15 @@
  "never_says": [
   "Something went wrong",
   "Couldn't load",
-  "couldn’t load",
+  "couldn\u2019t load",
   "NO SUCH SCREEN"
  ],
  "routes": {
-  "view home": {
+  "page index.html": {
    "web": {
     "open": "/"
    },
-   "expect": "Sign in"
+   "expect": "Garage Agent is the free app that does it"
   }
  },
  "cannot": {},

@@ -1,0 +1,42 @@
+name: Publish the site
+
+# https://bhwilkoff.github.io/GarageDoor/ (Decision 017). Only the files named in tools/stage_site.py
+# are published.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'manifest.json', 'css/**', 'assets/**', 'tools/stage_site.py', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/stage_site.py _site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      # GitHub sometimes lists a new artifact late or refuses a deploy for a moment, so try once more.
+      - id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.first.outcome == 'failure'
+        run: sleep 60
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v5

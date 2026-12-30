@@ -82,3 +82,4 @@ jobs:
       - run: python tools/test_us_english.py
       - run: python tools/test_version_contract.py
       - run: node tools/test_design_tokens.mjs
+      - run: python tools/stage_site.py --check
