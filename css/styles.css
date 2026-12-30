@@ -127,9 +127,7 @@ h1 {
 
 /* ---- First screen: the icon's blue, with the garage standing on its lower edge ---- */
 .hero { background: var(--color-field); color: var(--color-on-field); overflow: hidden; }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 20px; }
-.wordmark { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-8); }
-.wordmark svg { width: 24px; fill: currentColor; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 48px; }
 .lead { margin-top: var(--space-4); max-width: 34rem; text-wrap: pretty; }
 .download {
   display: inline-flex; align-items: center; min-height: 52px; margin-top: var(--space-6);
@@ -151,12 +149,13 @@ h1 {
 .phone {
   position: absolute; right: 0; bottom: 3cqi; width: 29cqi; height: 57cqi;
   display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  padding: 7cqi 2cqi 4cqi; border-radius: 5cqi;
+  padding: 6cqi 2cqi 3cqi; border-radius: 5cqi;
   background: var(--night); border: 1cqi solid #FFFFFF; color: #FFFFFF;
 }
 .clock { font-size: 9cqi; line-height: 1; font-weight: var(--type-body-strong-weight); font-variant-numeric: tabular-nums; }
 .control { display: grid; justify-items: center; gap: var(--space-2); }
-.state { font-size: max(0.75rem, 3.6cqi); font-weight: var(--type-body-strong-weight); }
+.state, .try { font-size: max(0.8125rem, 3.4cqi); line-height: 1.3; font-weight: var(--type-body-strong-weight); }
+.try { display: grid; justify-items: center; gap: var(--space-1); cursor: pointer; }
 .is-closed { color: var(--closed); }
 .is-open { color: var(--open); display: none; }
 .lock-button {
@@ -188,8 +187,9 @@ footer { padding-bottom: 48px; }
 footer a { display: inline-block; padding-block: 10px; margin-right: var(--space-6); }
 
 @media (min-width: 860px) {
-  .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; padding-top: 32px; }
-  .pitch { padding-bottom: 56px; }
+  .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; padding-top: 72px; }
+  .pitch { padding-bottom: 72px; }
+  .lead { font-size: var(--type-section-header-size); line-height: 1.4; }
   .scene { align-self: end; }
   .details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; padding-block: 64px; }
 }
