@@ -5,7 +5,7 @@ and the unused iOS shell have no section yet; the fleet plugin's `grid.py` lists
 
 ## Home
 
-Files: index.html, css/styles.css
+Files: index.html, css/styles.css, design-tokens.json
 Views: page index.html
 From: open
 For: find out what Garage Agent does, and get it onto an extra Android phone
