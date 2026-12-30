@@ -16,5 +16,4 @@ For: find out what Garage Agent does, and get it onto an extra Android phone
 | The QR code | someone reading this on their iPhone or a computer | get this onto my other phone without typing anything | many visits | |
 | Setup guide | someone who wants to know what they are in for | get walked through all of it, one thing at a time | some visits | |
 | Try it, the garage button on the drawn phone | someone who is not sure what this does yet | see what happens to the door before I install anything | some visits | |
-| Read the code yourself | someone careful about what they let near their garage | check for myself what this really does | rarely | |
 | Get help | someone whose door stopped answering | tell somebody that mine stopped working | rarely | |
