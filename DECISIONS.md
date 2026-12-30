@@ -471,9 +471,8 @@ whole product. The look starts from the icon's blue, #2B5D8C.
 **How to apply**:
 - The page has three setup steps, and `README.md` has them all. Never copy the
   rest here, or the two will disagree.
-- One link to the repository, How it works. Its front page says what the app
-  does, how to set it up, and where the code is. Two links there, a guide and
-  the code, sent people to the wrong one.
+- One link to the repository, Show me how, to the full steps. The code is on
+  the same page. A second link to it only sent people to the wrong one.
 - The page scrolls as a document. The full-height layout in
   `docs/platforms/web.md` is for an app with fixed bars, and this has none.
 - "Closed" and "Open" in the drawing wear the semantic success and warning
