@@ -30,6 +30,7 @@
     }
   ],
   "github_only": {
+    "shots.yml": "The engine is the template's reusable-shots.yml; GitHub checks the routes and takes the pictures.",
     "checks.yml": "The screen tests need an Android emulator, which never runs on this computer."
   }
 }
