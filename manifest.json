@@ -6,5 +6,11 @@
   "display": "browser",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
-  "icons": []
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
 }

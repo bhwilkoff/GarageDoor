@@ -34,7 +34,7 @@ server-side routes exist.
 
 | Platform | Where to register | Where to dispatch |
 |---|---|---|
-| **Web** | Nowhere; URLs are the routing (+ `404.html` forwarder on static hosts) | `js/app.js::init()` reads `location.search` + `pathname` |
+| **Web** | Nowhere. The site is one page (Decision 017) | Nothing to dispatch |
 | **iOS / iPadOS** | `Info.plist` `CFBundleURLTypes` (custom scheme) + Associated Domains entitlement (Universal Links) | `App.scene.onOpenURL`: fires for BOTH custom and Universal Links on iOS 17+ → post to the intent inbox |
 | **tvOS** | `Info.plist` `CFBundleURLTypes`, custom scheme ONLY (no Safari on tvOS → no Universal Links; the scheme is what Top Shelf + Siri use) | same `.onOpenURL` → same inbox (universal target) |
 | **Android** | `AndroidManifest.xml` `<intent-filter android:autoVerify="true">` per scheme + path-prefix | `MainActivity.onCreate` + `onNewIntent` → `handleDeepLink(intent)` switches by `uri.scheme` |

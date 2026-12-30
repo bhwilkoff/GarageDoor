@@ -130,7 +130,7 @@ tag is pushed. The whole process, and where the signing key lives, is in
 This repository started as a copy of
 [UniversalAppTemplate](https://github.com/bhwilkoff/UniversalAppTemplate),
 the template I start my apps from. That is why you will find
-an iOS shell, a web shell, and a folder of skills that Garage Agent
+an iOS shell and a folder of skills that Garage Agent
 doesn't use yet. `AGENTS.md` is what any coding agent reads before it
 touches the code, and `SCRATCHPAD.md` is where the work stands right now.
 

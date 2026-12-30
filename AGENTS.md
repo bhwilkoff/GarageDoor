@@ -48,8 +48,9 @@ door's current state is visible before and after.
 
 **Platforms**: the door is opened from the iPhone through Apple's own
 Home app, so there is no app of ours on the iPhone. What we build and ship
-is `android-agent/` (Kotlin, released on GitHub). The `apple/` and web
-folders are the template's unused shells.
+is `android-agent/` (Kotlin, released on GitHub). The web is one
+page, `index.html`, that says what this is and links the download
+(Decision 017). `apple/` is the template's unused shell.
 
 **The hard constraint**: myQ has no public API, and Chamberlain has
 blocked unofficial clients before (late 2023). Any route that leans on
@@ -65,8 +66,8 @@ myQ's cloud is presumed revocable (Decision 002).
 
 ## Rules true only here
 
-- **All network calls through one shared client** (`js/api.js`, the Swift
-  `APIClient` actor), never from views, widgets, or intents.
+- **All network calls through one shared client** (the Swift `APIClient`
+  actor), never from views, widgets, or intents.
 - **Secrets:** myQ, IFTTT, or any account credential or token lives in the
   iOS Keychain (shared with the widget extension through an access group)
   or a server's secret store. Never in `UserDefaults`, a plist, or a

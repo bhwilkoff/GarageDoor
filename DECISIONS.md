@@ -448,3 +448,34 @@ folding keeps.
 `ScreenTest`, which CI runs on an emulator, for folding, headings, and
 dialogs. `ScreenTest` clears the Apple Home pairing: never run it on the
 phone that runs the door.
+
+## 017: The web is one page with no script, published by name, and it says nothing about anyone's home
+
+**Decided**: 2026-12-30. The owner: "Make a one-page site." Replaces the
+template's unused web shell. Amends the web half of Decision 001.
+
+**The rule**: `index.html` says what Garage Agent does, links the download,
+and names what it needs and its limits. It has no script, no sign-in, and no
+second page. `tools/stage_site.py` copies a named list of files, and only
+those are published, to https://bhwilkoff.github.io/GarageDoor/ by
+`.github/workflows/pages.yml`. The page never shows a real door, address,
+network, phone model, or device name. The door on it is drawn, not a
+screenshot.
+
+**Why**: the person reading has a myQ opener and is usually holding the
+iPhone, while the app belongs on their other phone. So, the page leads with
+one download and a code the Android phone can scan. The drawing is the app's
+own icon, and its lock-screen button lifts the door, because that is the
+whole product. The look starts from the icon's blue, #2B5D8C.
+
+**How to apply**:
+- The page has three setup steps, and `README.md` has them all. Never copy the
+  rest here, or the two will disagree.
+- One link to the repository, Show me how, to the full steps. The code is on
+  the same page. A second link to it only sent people to the wrong one.
+- The page scrolls as a document. The full-height layout in
+  `docs/platforms/web.md` is for an app with fixed bars, and this has none.
+- "Closed" and "Open" in the drawing wear the semantic success and warning
+  colors, as `AGENTS.md` asks.
+- A new file the page uses goes in `FILES` in `tools/stage_site.py`, which
+  fails when the page asks for something it does not publish.
