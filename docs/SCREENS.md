@@ -15,6 +15,6 @@ For: find out what Garage Agent does, and get it onto an extra Android phone
 | Download for Android | someone with a myQ door and a spare Android phone | start using this at my house | most visits | |
 | The QR code | someone reading this on their iPhone or a computer | get this onto my other phone without typing anything | many visits | |
 | Try it, the garage button on the drawn phone | someone who is not sure what this does yet | see what happens to the door before I install anything | some visits | |
-| Read the setup guide | someone who wants to know what they are in for | get walked through all of it, one tap at a time | some visits | |
+| Read the setup guide | someone who wants to know what they are in for | get walked through all of it, one thing at a time | some visits | |
 | Get help | someone whose door stopped answering | tell somebody that mine stopped working | rarely | |
 | Source code | someone careful about what they let near their garage | check for myself what this really does | rarely | |
