@@ -43,6 +43,11 @@ android {
             isMinifyEnabled = false
             if (signingStore != null) signingConfig = signingConfigs.getByName("release")
         }
+        // The copy the screen pictures are taken from (tools/shots.json): another app, with made-up data and no network.
+        create("shots") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".shots"
+        }
     }
 
     // The HomeKit test client is used on the phone and on the build machine.

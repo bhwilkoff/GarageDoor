@@ -18,6 +18,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.graphics.Rect
 import android.view.View
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -33,7 +34,7 @@ class MainActivity : Activity() {
     companion object {
         const val ISSUE_URL = "https://github.com/bhwilkoff/GarageDoor/issues/new?template=problem.md"
 
-        /** Lets the screen tests show a state the test phone cannot reach. Ignored by release builds. */
+        /** Lets the screen tests and the capture build show a state made up by hand. Ignored by release builds. */
         var inputsForTest: (() -> Inputs)? = null
     }
 
@@ -182,7 +183,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         actionBar?.hide()
-        Agent.start(this)
+        if (madeUp() == null) Agent.start(this)
         savedInstanceState?.getIntArray("opened")?.let { opened.addAll(it.toList()) }
         pad = (16 * resources.displayMetrics.density).toInt()
         val ta = obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary, android.R.attr.textColorSecondary))
@@ -191,6 +192,9 @@ class MainActivity : Activity() {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         okColor = if (night) Color.parseColor("#81C995") else Color.parseColor("#137333")
         attentionColor = if (night) Color.parseColor("#F6AEA9") else Color.parseColor("#B3261E")
+        // The theme leaves the clock and the status icons white on a light screen.
+        val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (night) 0 else dark, dark)
 
         val col = column().apply { setPadding(pad, pad, pad, pad) }
         door = text(28f, bold = true).apply {
@@ -263,10 +267,10 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun inputs(): Inputs {
-        val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        return inputsForTest?.takeIf { debug }?.invoke() ?: readInputs(this)
-    }
+    private fun madeUp(): Inputs? =
+        inputsForTest?.takeIf { applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }?.invoke()
+
+    private fun inputs(): Inputs = madeUp() ?: readInputs(this)
 
     internal fun render() {
         val model = buildChecklist(inputs())
@@ -400,7 +404,10 @@ class MainActivity : Activity() {
 
     /** Shows exactly what will be shared, before anything leaves the phone. */
     private fun preview(report: String) {
-        val body = column().apply { setPadding(pad, 0, pad, 0) }
+        val side = obtainStyledAttributes(intArrayOf(android.R.attr.dialogPreferredPadding)).run {
+            getDimensionPixelSize(0, pad).also { recycle() }
+        }
+        val body = column().apply { setPadding(side, 0, side, 0) }
         body.addView(text(14f).apply { this.text = "Passwords, codes, door names, and addresses are left out." })
         body.addView(text(11f).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true); this.text = report })
         dialog?.dismiss()

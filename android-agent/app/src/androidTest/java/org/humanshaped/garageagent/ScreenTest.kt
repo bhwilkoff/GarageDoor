@@ -3,12 +3,14 @@ package org.humanshaped.garageagent
 import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.ScrollView
 import android.widget.TextView
@@ -121,6 +123,15 @@ class ScreenTest {
             repeat(3) { a.render() }
         }
         assertEquals(0, changes)
+    }
+
+    /** White icons on the light screen hid the clock. The screen follows the phone's theme, so the icons must too. */
+    @Test fun theClockCanBeReadInEitherTheme() = screen(working) { s ->
+        val (night, icons) = s.read { a ->
+            (a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) to
+                a.window.insetsController!!.systemBarsAppearance
+        }
+        assertEquals(!night, icons and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0)
     }
 
     @Test fun pairingExplainsItselfBeforeLeaving() = screen(unpaired) { s ->

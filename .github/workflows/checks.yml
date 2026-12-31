@@ -32,8 +32,8 @@ jobs:
           java-version: "21"
       - name: Install SDK packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
-      - name: Build the app and its device tests, and run the unit tests
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest
+      - name: Build the app, its device tests, and its picture copy, and run the unit tests
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest assembleShots
 
   # The setup screen on an Android in the cloud: its dialogs, headings, and what folds away. The
   # pictures it takes are the run's "screens" artifact. These tests clear the Apple Home pairing,
