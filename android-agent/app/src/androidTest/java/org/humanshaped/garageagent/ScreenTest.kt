@@ -3,12 +3,15 @@ package org.humanshaped.garageagent
 import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.ScrollView
 import android.widget.TextView
@@ -121,6 +124,32 @@ class ScreenTest {
             repeat(3) { a.render() }
         }
         assertEquals(0, changes)
+    }
+
+    private fun shell(command: String) =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+
+    // MEASURES (design): the clock and the phone's own buttons can be read over this screen, in the light theme and the dark one
+    // IF RED (2): hold the merge; they would be white on white, or black on black
+    // SEEN RED: android-agent/app/src/main/java/org/humanshaped/garageagent/MainActivity.kt: `if (night) 0 else dark` -> `dark`
+    @Test fun theClockCanBeReadInEitherTheme() {
+        val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        try {
+            for (night in listOf(true, false)) {
+                shell("cmd uimode night ${if (night) "yes" else "no"}")
+                screen(working) { s ->
+                    val (isNight, icons) = s.read { a ->
+                        (a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) to
+                            a.window.insetsController!!.systemBarsAppearance
+                    }
+                    assertEquals("the phone changed theme", night, isNight)
+                    assertEquals(if (night) 0 else dark, icons and dark)
+                    if (night) shot("after-working-dark")
+                }
+            }
+        } finally {
+            shell("cmd uimode night no")
+        }
     }
 
     @Test fun pairingExplainsItselfBeforeLeaving() = screen(unpaired) { s ->

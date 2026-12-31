@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The copy the screen pictures are taken from. It has no network and none of the parts that work a door: it cannot
+     reach myQ, Apple Home, GitHub, or this phone's settings, so everything it shows is made up (ShotsActivity.kt). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" tools:node="remove" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />
+
+    <application android:name="android.app.Application" tools:replace="android:name">
+        <activity android:name=".ShotsActivity" android:exported="true" />
+        <service android:name=".AgentService" tools:node="remove" />
+        <service android:name=".MyqNotificationWatcher" tools:node="remove" />
+        <service android:name=".KeepAliveService" tools:node="remove" />
+        <receiver android:name=".PairingFlow$PairingCodeReceiver" tools:node="remove" />
+        <receiver android:name=".TestDoorReceiver" tools:node="remove" />
+        <receiver android:name=".BootReceiver" tools:node="remove" />
+    </application>
+</manifest>

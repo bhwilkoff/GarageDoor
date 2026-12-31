@@ -26,7 +26,7 @@
       ],
       "heavy": true,
       "minutes": 25,
-      "run": "cd android-agent && ./gradlew --no-daemon --max-workers=3 --quiet assembleDebug assembleDebugAndroidTest testDebugUnitTest"
+      "run": "cd android-agent && ./gradlew --no-daemon --max-workers=3 --quiet assembleDebug assembleDebugAndroidTest testDebugUnitTest assembleShots"
     }
   ],
   "github_only": {

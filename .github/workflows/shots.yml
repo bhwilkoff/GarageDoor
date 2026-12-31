@@ -22,3 +22,6 @@ concurrency:
 jobs:
   shots:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots.yml@main
+  # Garage Agent's setup screen, from a copy with made-up data and no network (android-agent/app/src/shots).
+  android:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-shots-android.yml@main

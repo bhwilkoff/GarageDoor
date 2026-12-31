@@ -2,12 +2,21 @@
  "version": 1,
  "platforms": {
   "ships": {
-   "web": "bhwilkoff.github.io/GarageDoor"
+   "web": "bhwilkoff.github.io/GarageDoor",
+   "Android phone": "Garage Agent, an APK on GitHub Releases (README.md), for an extra phone kept at home"
   },
-  "not_shipped": {}
+  "not_shipped": {
+   "Android tablet": "It runs on an extra phone (README.md); nobody sets it up on a tablet"
+  }
  },
  "app": {
-  "web": {}
+  "web": {},
+  "android": {
+   "id": "org.humanshaped.garageagent.shots",
+   "folder": "android-agent",
+   "build": "assembleShots",
+   "activity": "org.humanshaped.garageagent.ShotsActivity"
+  }
  },
  "fixture": {
   "version": 1
@@ -15,7 +24,7 @@
  "never_says": [
   "Something went wrong",
   "Couldn't load",
-  "couldn\u2019t load",
+  "couldn’t load",
   "NO SUCH SCREEN"
  ],
  "routes": {
@@ -24,6 +33,14 @@
     "open": "/"
    },
    "expect": "This free app is how"
+  },
+  "MainActivity": {
+   "android": {
+    "door": {
+     "show": "setup"
+    }
+   },
+   "expect": "set up your garage door"
   }
  },
  "cannot": {},
