@@ -1,5 +1,11 @@
 {
  "version": 1,
+ "platforms": {
+  "ships": {
+   "web": "bhwilkoff.github.io/GarageDoor"
+  },
+  "not_shipped": {}
+ },
  "app": {
   "web": {}
  },
