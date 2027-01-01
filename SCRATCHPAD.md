@@ -36,6 +36,17 @@
 
 ## Session log
 
+### 2027-01-01: commands from Home refused; our own screenshot runs caused it
+- **Found**: agent 1.7. Log: "Command refused: accessibility service is off"
+  (12:32 PM), with the service stopping and connecting every few seconds. A
+  fleet screenshot run was using `uiautomator` on the Pixel, which suspends
+  accessibility services.
+- **Did**: stopped the runs. The service then stayed bound. No restart,
+  pairing and data kept. The template is gaining a guard for this.
+- **Left**: in 1.7 "obstruction detected" clears only when a close from Home
+  succeeds, so open and then close once from Home. Never run screen tools that
+  use `uiautomator` on the hub phone.
+
 ### 2026-12-30: removed the unused iPhone app shell
 - **Found**: `apple/` was never built; its two views were the only screens
   still owed a picture.
