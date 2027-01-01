@@ -1,0 +1,69 @@
+{
+ "pairs": {
+  "MainActivity|Android phone": {
+   "build": "org.humanshaped.garageagent.shots",
+   "commit": "e0214d5eb2961ad5811aea813143e1c59b7a9291",
+   "file": "p/MainActivity-3fde94/android-phone.webp",
+   "hash": "80069264aa30924582d4c0aac406d88ed10cc088d201d08e980c920cd04c8968",
+   "key": "f78361b17edde27a.4ea2bdc7.c3aa9744.1",
+   "shape": "Android phone",
+   "size": [
+    1080,
+    2400
+   ],
+   "source": "GitHub, Android emulator, Android 14",
+   "surface": "MainActivity",
+   "time": 1798753419.111827,
+   "words": "Let's set up your garage door This phone presses the button in myQ whenever Apple Home asks it to. Set it up once, and it runs on its own after that. Pair the agent Tap Pair, then type Android's six-digit code into the notification. Pair myQ app, done 1. myQ app Done Wireless debugging, done 2. Wireless debugging Pair the agent, needs you 3. Pair the agent Needs you Permissions, after step 3 4. Permissions After step 3 The agent reads and presses myQ's button through an accessibility service, and stays awake through a battery exemption. Pairing grants these for you. Pairing grants these. Private myQ screen, after step 3 5. Private myQ screen myQ runs on a hidden screen only the agent can see, so this phone's own screen is never taken over. Starts after the agent is paired. Door reading, after step 3 6. Door reading The agent checks myQ every minute and tells Apple Home. Each door is matched by its name in myQ, so the right door always moves. A reading it cannot trust shows in Home as No Response, never as a guess."
+  },
+  "MainActivity|Android phone sideways": {
+   "build": "org.humanshaped.garageagent.shots",
+   "commit": "e0214d5eb2961ad5811aea813143e1c59b7a9291",
+   "file": "p/MainActivity-3fde94/android-phone-sideways.webp",
+   "hash": "00030400d881c8048c6491818241820280c2c1008003b001c803c803310000c0",
+   "key": "f78361b17edde27a.4ea2bdc7.c3aa9744.1",
+   "shape": "Android phone sideways",
+   "size": [
+    2400,
+    1080
+   ],
+   "source": "GitHub, Android emulator, Android 14",
+   "surface": "MainActivity",
+   "time": 1798825126.7433217,
+   "words": "Let's set up your garage door This phone presses the button in myQ whenever Apple Home asks it to. Set it up once, and it runs on its own after that. Pair the agent Tap Pair, then type Android's six-digit code into the notification. Pair myQ app, done 1. myQ app Done Wireless debugging, done 2. Wireless debugging Pair the agent, needs you 3. Pair the agent Needs you"
+  },
+  "page index.html|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "6bdd30678acbbb649649af311d70bfc33aeaae2b",
+   "file": "p/page-index-html-fe6f69/web-1440-wide.webp",
+   "hash": "6800130017001c000f002700064416b11f3b1e493669363d022d424a66306628",
+   "key": "1d755a38931633a2.6e548eb8.c3aa9744.1",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page index.html",
+   "time": 1798668664.1891384,
+   "words": "Skip to content Garage Agent opens your door from your iPhone\u2019s lock screen myQ garage doors do not work with Apple Home. But, an extra Android phone can press the myQ button for you. This free app is how. Download for Android Show me how On another device? Point the Android phone\u2019s camera at this code. 6:42 Closed Try it What you need An extra Android phone Android 13 or newer, plugged in on your home Wi-Fi. The myQ app In English, signed in on that phone, with up to three doors in one myQ home. An iPhone iOS 18 or newer. An Apple TV or HomePod Only if you want the button to work when you are away. Set it up in about fifteen minutes On the Android phone, open Garage Agent and work down its checklist. On the iPhone, add the door in the Home app with the code Garage Agent shows you. Put the door on your lock screen. Before you install it Garage Agent only moves the door when someone in your Apple Home asks it to. It never sees your myQ password. But, it does need deep access to the Android phone, which you can take back any time. It is not in the Play Store. Google does not allow apps that operate other apps this way, so Android will ask you to allow the install. I have tested it on one phone. And if myQ changes its app, the button may stop working until I catch up. Get help myQ belongs to Chamberlain, and Apple Home to Apple. Neither one makes or endorses Garage Agent. on"
+  },
+  "page index.html|web, 375 wide": {
+   "build": "web:local",
+   "commit": "6bdd30678acbbb649649af311d70bfc33aeaae2b",
+   "file": "p/page-index-html-fe6f69/web-375-wide.webp",
+   "hash": "65502cbc512f55d15a9c34ac511867383e004cdf4d2c670903da787447364134",
+   "key": "1d755a38931633a2.6e548eb8.c3aa9744.1",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page index.html",
+   "time": 1798668662.9934955,
+   "words": "Skip to content Garage Agent opens your door from your iPhone\u2019s lock screen myQ garage doors do not work with Apple Home. But, an extra Android phone can press the myQ button for you. This free app is how. Download for Android Show me how On another device? Point the Android phone\u2019s camera at this code. 6:42 Closed Try it What you need An extra Android phone Android 13 or newer, plugged in on your home Wi-Fi. The myQ app In English, signed in on that phone, with up to three doors in one myQ home. An iPhone iOS 18 or newer. An Apple TV or HomePod Only if you want the button to work when you are away. Set it up in about fifteen minutes On the Android phone, open Garage Agent and work down its checklist. On the iPhone, add the door in the Home app with the code Garage Agent shows you. Put the door on your lock screen. Before you install it Garage Agent only moves the door when someone in your Apple Home asks it to. It never sees your myQ password. But, it does need deep access to the Android phone, which you can take back any time. It is not in the Play Store. Google does not allow apps that operate other apps this way, so Android will ask you to allow the install. I have tested it on one phone. And if myQ changes its app, the button may stop working until I catch up. Get help myQ belongs to Chamberlain, and Apple Home to Apple. Neither one makes or endorses Garage Agent. on"
+  }
+ },
+ "version": 1
+}
